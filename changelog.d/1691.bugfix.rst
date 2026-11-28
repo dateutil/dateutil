@@ -1,0 +1,3 @@
+Fixed ``tzlocal`` crashes for pre-epoch dates on Windows by falling back to
+standard time when ``time.localtime()`` cannot resolve the timestamp. Reported
+by @Prinz23 (gh issue #434). Fixed by @LittleChenLiya (gh pr #1691)
