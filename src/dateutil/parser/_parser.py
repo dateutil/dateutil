@@ -184,15 +184,21 @@ class _timelex:
             # Only do this right after a month name (a word): a comma after a
             # time component ("12:30:45,1234") is a fractional second, and a
             # bare "15,2021" is left as-is. See GH issue #1191.
-            head, sep, tail = token.partition(',')
+            head, sep, tail = token.partition(",")
             prev = self._last_nonspace_token
-            if (sep and head.isdigit() and tail.isdigit() and len(tail) == 4
-                    and prev is not None and prev[:1].isalpha()):
+            if (
+                sep
+                and head.isdigit()
+                and tail.isdigit()
+                and len(tail) == 4
+                and prev is not None
+                and prev[:1].isalpha()
+            ):
                 self.tokenstack.append(sep)
                 self.tokenstack.append(tail)
                 token = head
             else:
-                token = token.replace(',', '.')
+                token = token.replace(",", ".")
 
         if token and not token.isspace():
             self._last_nonspace_token = token
