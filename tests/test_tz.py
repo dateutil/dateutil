@@ -5,6 +5,7 @@ import os
 import pickle
 import sys
 import tempfile
+import time
 import unittest
 import warnings
 import weakref
@@ -13,7 +14,6 @@ from datetime import time as dt_time
 from datetime import timedelta, tzinfo
 from functools import partial
 from io import BytesIO, StringIO
-
 
 from ._common import (
     ComparesEqual,
@@ -838,6 +838,44 @@ class TzLocalTest(unittest.TestCase):
         tzl = tz.tzlocal()
 
         self.assertEqual(repr(tzl), 'tzlocal()')
+
+
+@pytest.mark.tzlocal
+@pytest.mark.parametrize("error", [OSError, ValueError])
+def test_tzlocal_pre_epoch_uses_standard_offset(monkeypatch, error):
+    real_localtime = time.localtime
+
+    def localtime(timestamp):
+        if timestamp < 0:
+            raise error(22, "Invalid argument")
+        return real_localtime(timestamp)
+
+    monkeypatch.setattr(time, "timezone", -3600)
+    monkeypatch.setattr(time, "altzone", -7200)
+    monkeypatch.setattr(time, "daylight", 1)
+    monkeypatch.setattr(time, "tzname", ("CET", "CEST"))
+    monkeypatch.setattr(time, "localtime", localtime)
+
+    dt = datetime(1965, 11, 1, 14, tzinfo=tz.tzlocal())
+    assert dt.utcoffset() == timedelta(hours=1)
+    assert dt.dst() == timedelta(0)
+    assert dt.tzname() == "CET"
+
+
+@pytest.mark.tzlocal
+def test_tzlocal_localtime_error_after_epoch(monkeypatch):
+    def localtime(timestamp):
+        raise OSError(22, "Invalid argument")
+
+    monkeypatch.setattr(time, "timezone", -3600)
+    monkeypatch.setattr(time, "altzone", -7200)
+    monkeypatch.setattr(time, "daylight", 1)
+    monkeypatch.setattr(time, "tzname", ("CET", "CEST"))
+    monkeypatch.setattr(time, "localtime", localtime)
+
+    dt = datetime(1970, 1, 1, 2, tzinfo=tz.tzlocal())
+    with pytest.raises(OSError, match="Invalid argument"):
+        dt.utcoffset()
 
 
 @pytest.mark.parametrize('args,kwargs', [
