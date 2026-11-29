@@ -1,0 +1,2 @@
+Reduced the time needed to expand recurrence rules that select many positions
+with BYSETPOS. Reported and fixed by @rajj28 (gh pr #1692).
