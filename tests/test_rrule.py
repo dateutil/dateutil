@@ -383,11 +383,17 @@ class RRuleTest(unittest.TestCase):
                           datetime(1997, 9, 2, 18, 18, 6)])
 
     def testBySetPosOverlappingAndOutOfRange(self):
-        rule = rrule(MONTHLY, dtstart=datetime(2024, 1, 1),
-                     until=datetime(2024, 1, 31), bymonthday=(1, 2),
-                     byhour=(9, 17), bysetpos=(-5, -1, 4, -4, 1, 5))
-        self.assertEqual(list(rule), [datetime(2024, 1, 1, 9),
-                                      datetime(2024, 1, 2, 17)])
+        rule = rrule(
+            MONTHLY,
+            dtstart=datetime(2024, 1, 1),
+            until=datetime(2024, 1, 31),
+            bymonthday=(1, 2),
+            byhour=(9, 17),
+            bysetpos=(-5, -1, 4, -4, 1, 5),
+        )
+        self.assertEqual(
+            list(rule), [datetime(2024, 1, 1, 9), datetime(2024, 1, 2, 17)]
+        )
 
     def testYearlyBySetPos(self):
         self.assertEqual(list(rrule(YEARLY,

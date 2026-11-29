@@ -873,7 +873,9 @@ class rrule(rrulebase):
                         positions.add(index)
                 for index in sorted(positions):
                     daypos, timepos = divmod(index, n_times)
-                    date = datetime.date.fromordinal(ii.yearordinal + days[daypos])
+                    date = datetime.date.fromordinal(
+                        ii.yearordinal + days[daypos]
+                    )
                     res = datetime.datetime.combine(date, timeset[timepos])
                     if until and res > until:
                         self._len = total
