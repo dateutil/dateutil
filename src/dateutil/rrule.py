@@ -863,25 +863,18 @@ class rrule(rrulebase):
 
             # Output results
             if bysetpos and timeset:
-                poslist = []
+                days = [x for x in dayset[start:end] if x is not None]
+                n_times = len(timeset)
+                n_candidates = len(days) * n_times
+                positions = set()
                 for pos in bysetpos:
-                    if pos < 0:
-                        daypos, timepos = divmod(pos, len(timeset))
-                    else:
-                        daypos, timepos = divmod(pos-1, len(timeset))
-                    try:
-                        i = [x for x in dayset[start:end]
-                             if x is not None][daypos]
-                        time = timeset[timepos]
-                    except IndexError:
-                        pass
-                    else:
-                        date = datetime.date.fromordinal(ii.yearordinal+i)
-                        res = datetime.datetime.combine(date, time)
-                        if res not in poslist:
-                            poslist.append(res)
-                poslist.sort()
-                for res in poslist:
+                    index = n_candidates + pos if pos < 0 else pos - 1
+                    if 0 <= index < n_candidates:
+                        positions.add(index)
+                for index in sorted(positions):
+                    daypos, timepos = divmod(index, n_times)
+                    date = datetime.date.fromordinal(ii.yearordinal + days[daypos])
+                    res = datetime.datetime.combine(date, timeset[timepos])
                     if until and res > until:
                         self._len = total
                         return
