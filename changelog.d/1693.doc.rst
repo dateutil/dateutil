@@ -1,0 +1,2 @@
+Documented that ``rrule`` discards microseconds in ``dtstart``.
+Reported by @rbu (gh issue #605). Fixed by @Jay1023CN (gh pr #1693)
