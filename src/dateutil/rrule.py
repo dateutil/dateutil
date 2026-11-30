@@ -357,8 +357,7 @@ class rrule(rrulebase):
         The recurrence start. Besides being the base for the recurrence,
         missing parameters in the final recurrence instances will also be
         extracted from this date. If not given, datetime.now() will be used
-        instead. The start time is truncated to whole seconds, so any
-        microseconds in ``dtstart`` are discarded.
+        instead.
     :param interval:
         The interval between each freq iteration. For example, when using
         YEARLY, an interval of 2 means once every two years, but with HOURLY,
