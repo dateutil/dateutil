@@ -1650,13 +1650,6 @@ class _rrulestr(object):
             forceset = True
             unfold = True
 
-        TZID_NAMES = dict(map(
-            lambda x: (x.upper(), x),
-            re.findall('TZID=(?P<name>[^:]+):', s)
-        ))
-        s = s.upper()
-        if not s.strip():
-            raise ValueError("empty string")
         if unfold:
             lines = s.splitlines()
             i = 0
@@ -1665,12 +1658,20 @@ class _rrulestr(object):
                 if not line:
                     del lines[i]
                 elif i > 0 and line[0] in (" ", "\t"):
-                    lines[i-1] += line[1:]
+                    lines[i - 1] += line[1:]
                     del lines[i]
                 else:
                     i += 1
-        else:
-            lines = s.split()
+            s = "\n".join(lines)
+
+        TZID_NAMES = dict(map(
+            lambda x: (x.upper(), x),
+            re.findall('TZID=(?P<name>[^:]+):', s)
+        ))
+        s = s.upper()
+        if not s.strip():
+            raise ValueError("empty string")
+        lines = s.splitlines() if unfold else s.split()
         if (not forceset and len(lines) == 1 and (s.find(':') == -1 or
                                                   s.startswith('RRULE:'))):
             return self._parse_rfc_rrule(lines[0], cache=cache,
