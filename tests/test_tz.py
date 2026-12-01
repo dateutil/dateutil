@@ -13,6 +13,7 @@ from datetime import time as dt_time
 from datetime import timedelta, tzinfo
 from functools import partial
 from io import BytesIO, StringIO
+from unittest.mock import patch
 
 
 from ._common import (
@@ -2219,8 +2220,12 @@ class TzWinTest(unittest.TestCase, TzWinFoldMixin):
 
     def testTzResNameFromString(self):
         tzr = tzwin.tzres()
-        self.assertEqual(tzr.name_from_string('@tzres.dll,-221'),
-                         'Alaskan Daylight Time')
+        # The resource string varies with the Windows display language.
+        with patch.object(tzr, 'load_name',
+                          return_value='Localized timezone') as load_name:
+            self.assertEqual(tzr.name_from_string('@tzres.dll,-221'),
+                             'Localized timezone')
+            load_name.assert_called_once_with(221)
 
         self.assertEqual(tzr.name_from_string('Samoa Daylight Time'),
                          'Samoa Daylight Time')
