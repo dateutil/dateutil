@@ -4608,6 +4608,16 @@ class RRuleTest(unittest.TestCase):
 
 
 @pytest.mark.rrule
+def test_replace_interval_preserves_byhour():
+    start = datetime(2026, 1, 5, 8)
+    hours = (8, 9, 10)
+    rule = rrule(HOURLY, dtstart=start, interval=2, count=3, byhour=hours)
+
+    expected = [start.replace(hour=h) for h in hours]
+    assert list(rule.replace(interval=1)) == expected
+
+
+@pytest.mark.rrule
 @freeze_time(datetime(2018, 3, 6, 5, 36, tzinfo=tz.UTC))
 def test_generated_aware_dtstart():
     dtstart_exp = datetime(2018, 3, 6, 5, 36, tzinfo=tz.UTC)
