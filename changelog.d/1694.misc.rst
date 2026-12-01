@@ -1,0 +1,2 @@
+Made the Windows resource-name parsing test independent of localized timezone
+names. Reported and fixed by @influxtion (gh pr #1694).
