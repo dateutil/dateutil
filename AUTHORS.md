@@ -126,6 +126,7 @@ switch, and thus all their contributions are dual-licensed.
 - Unrud <Unrud@MASKED> (gh: @unrud)
 - varun netrakar <varun@security.bugqore.com> (gh: @varun3257) **D**
 - Xavier Lapointe <lapointe.xavier@MASKED> (gh: @lapointexavier) **D**
+- Xevvor <297511205+Xevvor@users.noreply.github.com> (gh: @Xevvor) **D**
 - X O <xo@MASKED>
 - Yaron de Leeuw <me@jarondl.net> (gh: @jarondl)
 - Yoney <alper_yoney@hotmail.com> **D**
