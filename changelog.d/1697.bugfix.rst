@@ -1,0 +1,3 @@
+Avoid scanning fully canceled daily recurrence rules when their remaining
+occurrences are equivalent. Reported by @jone (gh issue #1393). Fixed by
+@Xevvor (gh pr #1697).
