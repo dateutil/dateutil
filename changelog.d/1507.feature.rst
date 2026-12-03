@@ -1,0 +1,1 @@
+Added ``milliseconds`` parameter and property to ``relativedelta``. Reported by @isVoid (gh issue #1175). Fixed by @klouds27 (gh pr #1507)
