@@ -363,13 +363,17 @@ class RelativeDeltaTest(unittest.TestCase):
 
     def testMillisecondsArithmetic(self):
         dt = datetime(2018, 4, 9, 13, 37, 0)
-        self.assertEqual(dt + relativedelta(milliseconds=42),
-                         datetime(2018, 4, 9, 13, 37, 0, 42000))
+        self.assertEqual(
+            dt + relativedelta(milliseconds=42),
+            datetime(2018, 4, 9, 13, 37, 0, 42000),
+        )
 
     def testMillisecondsNegative(self):
         dt = datetime(2018, 4, 9, 13, 37, 0, 500000)
-        self.assertEqual(dt + relativedelta(milliseconds=-250),
-                         datetime(2018, 4, 9, 13, 37, 0, 250000))
+        self.assertEqual(
+            dt + relativedelta(milliseconds=-250),
+            datetime(2018, 4, 9, 13, 37, 0, 250000),
+        )
 
     def testMillisecondsOverflow(self):
         # 1001 ms overflows into 1 second + 1 ms.

@@ -13,6 +13,7 @@ switch, and thus all their contributions are dual-licensed.
 
 - Aarni Koskela <akx@iki.fi> **D**
 - Adam Chainz <adam@MASKED>
+- Adolfo G (gh: @klouds27) **D**
 - Adrien Cossa <cossa@MASKED>
 - Alec Nikolas Reiter <alecreiter@MASKED>
 - Alec Reiter <areiter@MASKED>
