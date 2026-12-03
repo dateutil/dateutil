@@ -4650,9 +4650,7 @@ def test_rruleset_identical_daily_exclusion(
     start = datetime(2026, 1, 1, tzinfo=zone)
     rules = rruleset(cache=cache)
     pattern = "RRULE:FREQ=DAILY;BYDAY=MO;BYSECOND=0"
-    rules.rrule(
-        rrulestr(f"{pattern};INTERVAL={interval}", dtstart=start)
-    )
+    rules.rrule(rrulestr(f"{pattern};INTERVAL={interval}", dtstart=start))
     if interval != 1:
         pattern += f";INTERVAL={interval}"
     rules.exrule(rrulestr(pattern, dtstart=start + start_offset))
@@ -4664,7 +4662,9 @@ def test_rruleset_identical_daily_exclusion(
         nonlocal visits
         for occurrence in original_iter(rule):
             visits += 1
-            assert visits <= 32, "identical rules should cancel without scanning"
+            assert (
+                visits <= 32
+            ), "identical rules should cancel without scanning"
             yield occurrence
 
     with monkeypatch.context() as patch:
@@ -4807,7 +4807,9 @@ def test_rruleset_daily_exclusion_across_dst():
     rules.rrule(rrule(DAILY, dtstart=start))
     rules.exrule(rrule(DAILY, dtstart=utc_start))
 
-    assert rules.after(start, inc=True) == datetime(2026, 3, 8, 9, tzinfo=eastern)
+    assert rules.after(start, inc=True) == datetime(
+        2026, 3, 8, 9, tzinfo=eastern
+    )
 
 
 @pytest.mark.rruleset

@@ -789,9 +789,14 @@ class rrule(rrulebase):
         return rrule(**new_kwargs)
 
     def _same_daily_schedule_from_match(self, other):
-        if (self._count is not None or other._count is not None
-                or self._until is not None or other._until is not None
-                or self._cache is not None or other._cache is not None):
+        if (
+            self._count is not None
+            or other._count is not None
+            or self._until is not None
+            or other._until is not None
+            or self._cache is not None
+            or other._cache is not None
+        ):
             return False
 
         # A shared occurrence aligns the day interval and the remaining times
@@ -799,24 +804,31 @@ class rrule(rrulebase):
         zone = self._tzinfo
         if zone is not None and type(zone) is not datetime.timezone:
             from .tz import UTC
+
             if zone is not UTC:
                 return False
 
         for rule in (self, other):
-            if (type(rule._freq) is not int or rule._freq != DAILY
-                    or type(rule._interval) is not int or rule._interval < 1
-                    or type(rule._dtstart) is not datetime.datetime
-                    or any(type(day) is not int for day in rule._byweekday or ())):
+            if (
+                type(rule._freq) is not int
+                or rule._freq != DAILY
+                or type(rule._interval) is not int
+                or rule._interval < 1
+                or type(rule._dtstart) is not datetime.datetime
+                or any(type(day) is not int for day in rule._byweekday or ())
+            ):
                 return False
 
         # The remaining selectors can affect the dates independently of the
         # normalized weekday and time values used in this comparison.
         simple_selectors = {"byweekday", "byhour", "byminute", "bysecond"}
-        return (self._interval == other._interval
-                and self._original_rule.keys() <= simple_selectors
-                and other._original_rule.keys() <= simple_selectors
-                and self._byweekday == other._byweekday
-                and self._timeset == other._timeset)
+        return (
+            self._interval == other._interval
+            and self._original_rule.keys() <= simple_selectors
+            and other._original_rule.keys() <= simple_selectors
+            and self._byweekday == other._byweekday
+            and self._timeset == other._timeset
+        )
 
     def _iter(self):
         year, month, day, hour, minute, second, weekday, yearday, _ = \
@@ -1450,14 +1462,19 @@ class rruleset(rrulebase):
                 if not exlist or ritem != exlist[0]:
                     total += 1
                     yield ritem.dt
-                elif (lastdt is None and len(self._rrule) == 1 == len(self._exrule)
-                      and not (self._rdate or self._exdate)):
+                elif (
+                    lastdt is None
+                    and len(self._rrule) == 1 == len(self._exrule)
+                    and not (self._rdate or self._exdate)
+                ):
                     inclusion = self._rrule[0]
                     exclusion = self._exrule[0]
-                    if (type(inclusion) is rrule and type(exclusion) is rrule
-                            and ritem.dt.tzinfo is exlist[0].dt.tzinfo
-                            and inclusion._same_daily_schedule_from_match(
-                                exclusion)):
+                    if (
+                        type(inclusion) is rrule
+                        and type(exclusion) is rrule
+                        and ritem.dt.tzinfo is exlist[0].dt.tzinfo
+                        and inclusion._same_daily_schedule_from_match(exclusion)
+                    ):
                         break
                 lastdt = ritem.dt
             next(ritem)
