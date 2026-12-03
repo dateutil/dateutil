@@ -3,7 +3,7 @@ import itertools
 import pickle
 import threading
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import partial
 
 import pytest
@@ -4629,6 +4629,202 @@ def test_generated_aware_dtstart_rrulestr():
     rrule_r = rrulestr(str(rrule_without_dtstart))
 
     assert list(rrule_r) == list(rrule_without_dtstart)
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize(
+    "cache, interval, zone, start_offset",
+    [
+        (False, 1, None, timedelta(microseconds=1)),
+        (True, 1, None, timedelta(0)),
+        (False, 2, None, timedelta(0)),
+        (False, 1, timezone.utc, timedelta(0)),
+        (False, 1, tz.UTC, timedelta(0)),
+        (False, 1, None, timedelta(seconds=1)),
+        (False, 1, None, timedelta(days=-7)),
+    ],
+)
+def test_rruleset_identical_daily_exclusion(
+    cache, interval, zone, start_offset, monkeypatch
+):
+    start = datetime(2026, 1, 1, tzinfo=zone)
+    rules = rruleset(cache=cache)
+    pattern = "RRULE:FREQ=DAILY;BYDAY=MO;BYSECOND=0"
+    rules.rrule(
+        rrulestr(f"{pattern};INTERVAL={interval}", dtstart=start)
+    )
+    if interval != 1:
+        pattern += f";INTERVAL={interval}"
+    rules.exrule(rrulestr(pattern, dtstart=start + start_offset))
+
+    original_iter = rrule._iter
+    visits = 0
+
+    def bounded_iter(rule):
+        nonlocal visits
+        for occurrence in original_iter(rule):
+            visits += 1
+            assert visits <= 32, "identical rules should cancel without scanning"
+            yield occurrence
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rrule, "_iter", bounded_iter)
+        assert rules.after(start) is None
+        assert rules.between(start, start + timedelta(days=14)) == []
+        assert rules.count() == 0
+        assert list(rules) == []
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_invalidates_empty_cache():
+    # Keep both the initial result and the cache refill finite and small.
+    start = datetime(9999, 12, 30)
+    added = start + timedelta(hours=1)
+    rules = rruleset(cache=True)
+    rules.rrule(rrule(DAILY, dtstart=start))
+    rules.exrule(rrule(DAILY, dtstart=start))
+
+    assert list(rules) == []
+    rules.rdate(added)
+    assert list(rules) == [added]
+    rules.exdate(added)
+    assert list(rules) == []
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize(
+    "exclusion, days_to_next",
+    [
+        ({"count": 1}, 1),
+        ({"until": datetime(9999, 12, 29)}, 1),
+        ({"dtstart": datetime(9999, 12, 30)}, 0),
+        ({"interval": 2}, 1),
+        ({"byweekday": WE}, 1),
+        ({"bymonth": 2}, 0),
+        ({"bymonthday": 29}, 1),
+        ({"byhour": 1}, 0),
+    ],
+)
+def test_rruleset_daily_exclusion_retains_unmatched_event(
+    exclusion, days_to_next
+):
+    start = datetime(9999, 12, 29)
+    inclusion = rrule(DAILY, dtstart=start)
+    rules = rruleset()
+    rules.rrule(inclusion)
+    rules.exrule(inclusion.replace(**exclusion))
+
+    assert rules.after(start, inc=True) == start + timedelta(days=days_to_next)
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_respects_set_position():
+    start = datetime(9999, 12, 29)
+    inclusion = rrule(DAILY, dtstart=start, byhour=(0, 1))
+    rules = rruleset()
+    rules.rrule(inclusion)
+    rules.exrule(inclusion.replace(bysetpos=1))
+
+    assert rules.after(start, inc=True) == start + timedelta(hours=1)
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize("unsupported", ["inclusion", "exclusion"])
+def test_rruleset_daily_exclusion_checks_selectors_before_times(unsupported):
+    class UncomparableTimes(tuple):
+        def __eq__(self, other):
+            pytest.fail("unsupported selectors should bypass time comparison")
+
+    start = datetime(9999, 12, 31)
+    inclusion = rrule(DAILY, dtstart=start, byhour=(0, 1))
+    exclusion = inclusion.replace()
+    if unsupported == "inclusion":
+        inclusion = inclusion.replace(bysetpos=1)
+        expected = None
+    else:
+        exclusion = exclusion.replace(bysetpos=1)
+        expected = start + timedelta(hours=1)
+
+    inclusion._timeset = UncomparableTimes(inclusion._timeset)
+    rules = rruleset()
+    rules.rrule(inclusion)
+    rules.exrule(exclusion)
+
+    assert rules.after(start, inc=True) == expected
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize("extra", ["rrule", "exrule", "rdate", "exdate"])
+def test_rruleset_daily_exclusion_with_one_extra_entry(extra):
+    start = datetime(9999, 12, 30)
+    later = start + timedelta(hours=1)
+    rules = rruleset()
+    rules.rrule(rrule(DAILY, dtstart=start))
+    rules.exrule(rrule(DAILY, dtstart=start))
+    if extra in ("rrule", "exrule"):
+        getattr(rules, extra)(rrule(DAILY, dtstart=later, count=1))
+    else:
+        getattr(rules, extra)(later)
+
+    assert list(rules) == ([later] if extra in ("rrule", "rdate") else [])
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_with_overlapping_rules_and_dates():
+    start = datetime(9999, 12, 27)
+    later = start + timedelta(hours=1)
+    rules = rruleset()
+    rules.rrule(rrule(DAILY, dtstart=start))
+    rules.exrule(rrule(DAILY, dtstart=start))
+    rules.rrule(rrule(DAILY, dtstart=start, count=2, byhour=(0, 1)))
+    rules.rdate(start)
+    rules.rdate(later)
+    rules.rdate(later + timedelta(days=1))
+    rules.exdate(later + timedelta(days=1))
+
+    assert list(rules) == [later]
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_preserves_child_cache():
+    start = datetime(9999, 12, 30)
+    inclusion = rrule(DAILY, dtstart=start, cache=True)
+    rules = rruleset()
+    rules.rrule(inclusion)
+    rules.exrule(rrule(DAILY, dtstart=start))
+
+    assert rules.after(start) is None
+    assert inclusion._cache_complete
+    assert list(inclusion) == [start, start + timedelta(days=1)]
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_across_dst():
+    eastern = tz.gettz("America/New_York")
+    start = datetime(2026, 3, 7, 9, tzinfo=eastern)
+    utc_start = start.astimezone(tz.UTC)
+    rules = rruleset()
+    rules.rrule(rrule(DAILY, dtstart=start))
+    rules.exrule(rrule(DAILY, dtstart=utc_start))
+
+    assert rules.after(start, inc=True) == datetime(2026, 3, 8, 9, tzinfo=eastern)
+
+
+@pytest.mark.rruleset
+def test_rruleset_daily_exclusion_with_rrule_subclass():
+    class ShiftedRule(rrule):
+        def _iter(self):
+            occurrences = super()._iter()
+            yield next(occurrences)
+            for occurrence in occurrences:
+                yield occurrence + timedelta(hours=1)
+
+    start = datetime(9999, 12, 30)
+    rules = rruleset()
+    rules.rrule(ShiftedRule(DAILY, dtstart=start))
+    rules.exrule(rrule(DAILY, dtstart=start))
+
+    assert list(rules) == [start + timedelta(days=1, hours=1)]
 
 
 @pytest.mark.rruleset
