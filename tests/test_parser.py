@@ -124,6 +124,8 @@ PARSER_DEFAULT_TEST_CASES = [
     ("10h36m28s", datetime(2003, 9, 25, 10, 36, 28), "hour with letters strip"),
     ("10h36m", datetime(2003, 9, 25, 10, 36), "hour with letters strip"),
     ("10h", datetime(2003, 9, 25, 10), "hour with letters strip"),
+    ("01s02h03m", datetime(2003, 9, 25, 2, 3, 1), "seconds before minutes"),
+    ("05s36m", datetime(2003, 9, 25, 0, 36, 5), "seconds before minutes"),
     ("10 h 36", datetime(2003, 9, 25, 10, 36), "hour with letters strip"),
     ("10 h 36.5", datetime(2003, 9, 25, 10, 36, 30), "hour with letter strip"),
     ("36 m 5", datetime(2003, 9, 25, 0, 36, 5), "hour with letters spaces"),
