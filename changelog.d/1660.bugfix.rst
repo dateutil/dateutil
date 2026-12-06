@@ -1,0 +1,4 @@
+``tz.gettz()`` on Windows now raises ``DeprecatedTzKeyWarning`` for a rooted
+key with no drive, such as ``\Users\x\file``, in the same way as for a key
+like ``..\x``, instead of reading the file that the key names on the current
+drive. Reported and fixed by @varun3257 (gh pr #1660)
