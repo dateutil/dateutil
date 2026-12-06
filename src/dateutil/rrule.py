@@ -129,12 +129,10 @@ class rrulebase:
 
     def _invalidate_cache(self):
         if self._cache is not None:
-            self._cache = []
-            self._cache_complete = False
-            self._cache_gen = self._iter()
-
-            if self._cache_lock.locked():
-                self._cache_lock.release()
+            with self._cache_lock:
+                self._cache = []
+                self._cache_complete = False
+                self._cache_gen = self._iter()
 
         self._len = None
 
@@ -146,18 +144,27 @@ class rrulebase:
         while gen:
             if i == len(cache):
                 with lock:
-                    if self._cache_complete:
+                    # An invalidated cache is replaced rather than emptied,
+                    # so an iterator from before the change still holds the
+                    # old list and generator and must not write back to the
+                    # rule, whose occurrences are no longer the ones it yields.
+                    current = cache is self._cache
+                    if current and self._cache_complete:
                         break
+                    length = self._len  # _iter() sets it as it finishes
                     try:
                         for j in range(10):
                             cache.append(next(gen))
                     except StopIteration:
-                        self._cache_gen = gen = None
-                        self._cache_complete = True
+                        if current:
+                            self._cache_gen = None
+                            self._cache_complete = True
+                        else:
+                            self._len = length
                         break
             yield cache[i]
             i += 1
-        while i < self._len:
+        while i < len(cache):
             yield cache[i]
             i += 1
 
