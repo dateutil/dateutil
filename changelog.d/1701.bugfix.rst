@@ -1,0 +1,4 @@
+``parser.parse`` now understands dates with CJK year/month/day markers (e.g.
+``2007年10月10日``), as well as CJK time markers (``時``/``分``/``秒``).
+Reported by @wattlebird (gh issue #1383). Fixed by @SaifullahFayyaz12300
+(gh pr #1701)
