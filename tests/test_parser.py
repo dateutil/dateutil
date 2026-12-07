@@ -553,6 +553,10 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(parse("Feb 2008", default=datetime(2010, 1, 31)),
                          datetime(2008, 2, 29))
 
+    def testErrorTypeInvalidUTF8Bytes(self):
+        with pytest.raises(ParserError):
+            parse(b'\x00\xb2')
+
     def testErrorType01(self):
         with pytest.raises(ParserError):
             parse('shouldfail')
