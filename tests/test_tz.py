@@ -2729,6 +2729,23 @@ class DatetimeAmbiguousTzdataTest(DatetimeAmbiguousTest):
     tz_source = "tzdata"
 
 
+@pytest.mark.parametrize(
+    "dt, expected",
+    [
+        (datetime(2017, 3, 12, 2, 30), False),
+        (datetime(2017, 3, 12, 2, 30, fold=1), False),
+        (datetime(2017, 11, 5, 1, 30), True),
+        (datetime(2017, 11, 5, 1, 30, fold=1), True),
+        (datetime(2017, 7, 1, 12, 0), False),
+    ],
+)
+def test_datetime_ambiguous_zoneinfo(dt, expected):
+    import zoneinfo
+
+    tzi = zoneinfo.ZoneInfo("America/New_York")
+    assert tz.datetime_ambiguous(dt, tz=tzi) is expected
+
+
 class DatetimeExistsTest(TzSourceMixin, unittest.TestCase):
     def testNoTzSpecified(self):
         with self.assertRaises(ValueError):
