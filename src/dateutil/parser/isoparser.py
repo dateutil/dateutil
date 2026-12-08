@@ -335,7 +335,7 @@ class isoparser:
         result = week_1 + timedelta(days=week_offset)
 
         if result.isocalendar()[0] != year:
-            raise ValueError('Invalid week: {} for year {}'.format(week, year))
+            raise ValueError("Invalid week: {} for year {}".format(week, year))
 
         return result
 
