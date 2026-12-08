@@ -332,7 +332,12 @@ class isoparser:
 
         # Now add the specific number of weeks and days to get what we want
         week_offset = (week - 1) * 7 + (day - 1)
-        return week_1 + timedelta(days=week_offset)
+        result = week_1 + timedelta(days=week_offset)
+
+        if result.isocalendar()[0] != year:
+            raise ValueError('Invalid week: {} for year {}'.format(week, year))
+
+        return result
 
     def _parse_isotime(self, timestr):
         len_str = len(timestr)
