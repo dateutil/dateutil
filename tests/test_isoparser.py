@@ -532,4 +532,4 @@ def test_isotime_raises(isostr, exception):
 
 def test_isoparse_rejects_offset_without_time():
     with pytest.raises(ValueError):
-        isoparser().isoparse('2024-01-01T+01:00')
+        isoparser().isoparse("2024-01-01T+01:00")
