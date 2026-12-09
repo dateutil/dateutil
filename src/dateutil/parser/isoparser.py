@@ -330,7 +330,7 @@ class isoparser:
         # always falls in the last ISO week, so check it before doing any
         # date arithmetic (which can overflow near date.max).
         if week > date(year, 12, 28).isocalendar()[1]:
-            raise ValueError('Invalid week: {} for year {}'.format(week, year))
+            raise ValueError("Invalid week: {} for year {}".format(week, year))
 
         # Get week 1 for the specific year:
         jan_4 = date(year, 1, 4)   # Week 1 always has January 4th in it
@@ -338,9 +338,7 @@ class isoparser:
 
         # Now add the specific number of weeks and days to get what we want
         week_offset = (week - 1) * 7 + (day - 1)
-        result = week_1 + timedelta(days=week_offset)
-
-        return result
+        return week_1 + timedelta(days=week_offset)
 
     def _parse_isotime(self, timestr):
         len_str = len(timestr)
