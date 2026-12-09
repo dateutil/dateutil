@@ -181,6 +181,8 @@ TIME_ARGS = ('time_args',
     ((2017, 10), datetime(2017, 3, 6)),
     ((2020, 1), datetime(2019, 12, 30)),    # ISO year != Cal year
     ((2004, 53), datetime(2004, 12, 27)),   # Only half the week is in 2014
+    ((2015, 53), datetime(2015, 12, 28)),   # 2015 is a 53-week ISO year
+    ((2014, 52), datetime(2014, 12, 22)),   # Last week of a 52-week ISO year
 ])
 def test_isoweek(isocal, dt_expected):
     # TODO: Figure out how to parametrize this on formats, too
@@ -262,6 +264,7 @@ def test_bytes(isostr, dt):
         ("2012-W55", ValueError),  # Invalid ISO week
         ("2014-W53", ValueError),  # Week 53 in a 52-week ISO year
         ("2014-W53-1", ValueError),  # Week 53 in a 52-week ISO year
+        ("9999-W53", ValueError),  # Week 53 in a 52-week ISO year at date.max
         ("2012-W01-0", ValueError),  # Invalid ISO week day
         ("2012-W01-8", ValueError),  # Invalid ISO week day
         ("2013-000", ValueError),  # Invalid ordinal day
