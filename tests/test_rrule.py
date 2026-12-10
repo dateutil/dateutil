@@ -5134,3 +5134,15 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+def test_yearly_bymonthday_without_bymonth_infers_dtstart_month():
+    dtstart = datetime(2010, 3, 30)
+    rr = rrule(YEARLY, bymonthday=30, dtstart=dtstart, count=4)
+    assert list(rr) == [
+        datetime(2010, 3, 30),
+        datetime(2011, 3, 30),
+        datetime(2012, 3, 30),
+        datetime(2013, 3, 30),
+    ]
+

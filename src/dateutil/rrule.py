@@ -516,18 +516,19 @@ class rrule(rrulebase):
         if self._bysetpos:
             self._original_rule['bysetpos'] = self._bysetpos
 
-        if (byweekno is None and byyearday is None and bymonthday is None and
+        if (byweekno is None and byyearday is None and
                 byweekday is None and byeaster is None):
             if freq == YEARLY:
                 if bymonth is None:
                     bymonth = dtstart.month
                     self._original_rule['bymonth'] = None
+                if bymonthday is None:
+                    bymonthday = dtstart.day
+                    self._original_rule['bymonthday'] = None
+            elif freq == MONTHLY and bymonthday is None:
                 bymonthday = dtstart.day
                 self._original_rule['bymonthday'] = None
-            elif freq == MONTHLY:
-                bymonthday = dtstart.day
-                self._original_rule['bymonthday'] = None
-            elif freq == WEEKLY:
+            elif freq == WEEKLY and bymonthday is None:
                 byweekday = dtstart.weekday()
                 self._original_rule['byweekday'] = None
 
