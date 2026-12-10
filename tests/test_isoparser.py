@@ -58,6 +58,26 @@ def test_year_month(dt):
 
 DATES += [datetime(2016, 2, 29), datetime(2018, 3, 15)]
 YMD_FMTS = ('%Y%m%d', '%Y-%m-%d')
+
+
+def _datetime_formats(time_fmts, tzoffsets=TZOFFSETS):
+    formats = []
+    for date_fmt in YMD_FMTS:
+        date_style = '-' in date_fmt
+        for time_fmt in time_fmts:
+            if '%M' in time_fmt and (':' in time_fmt) != date_style:
+                continue
+
+            for tzoffset in tzoffsets:
+                offset = tzoffset[1]
+                if len(offset) > 3 and (':' in offset) != date_style:
+                    continue
+
+                formats.append((date_fmt, time_fmt, tzoffset))
+
+    return formats
+
+
 @pytest.mark.parametrize('dt', tuple(DATES))
 @pytest.mark.parametrize('fmt', YMD_FMTS)
 def test_year_month_day(dt, fmt):
@@ -89,16 +109,15 @@ DATETIMES = [datetime(1998, 4, 16, 12),
              datetime(2019, 11, 18, 23),
              datetime(2014, 12, 16, 4)]
 @pytest.mark.parametrize('dt', tuple(DATETIMES))
-@pytest.mark.parametrize('date_fmt', YMD_FMTS)
-@pytest.mark.parametrize('tzoffset', TZOFFSETS)
-def test_ymd_h(dt, date_fmt, tzoffset):
-    _isoparse_date_and_time(dt, date_fmt, '%H', tzoffset)
+@pytest.mark.parametrize('date_fmt,time_fmt,tzoffset', _datetime_formats(('%H',)))
+def test_ymd_h(dt, date_fmt, time_fmt, tzoffset):
+    _isoparse_date_and_time(dt, date_fmt, time_fmt, tzoffset)
 
 DATETIMES = [datetime(2012, 1, 6, 9, 37)]
 @pytest.mark.parametrize('dt', tuple(DATETIMES))
-@pytest.mark.parametrize('date_fmt', YMD_FMTS)
-@pytest.mark.parametrize('time_fmt', ('%H%M', '%H:%M'))
-@pytest.mark.parametrize('tzoffset', TZOFFSETS)
+@pytest.mark.parametrize(
+    'date_fmt,time_fmt,tzoffset', _datetime_formats(('%H%M', '%H:%M'))
+)
 def test_ymd_hm(dt, date_fmt, time_fmt, tzoffset):
     _isoparse_date_and_time(dt, date_fmt, time_fmt, tzoffset)
 
@@ -107,9 +126,7 @@ DATETIMES = [datetime(2003, 9, 2, 22, 14, 2),
              datetime(2003, 4, 7, 6, 14, 59)]
 HMS_FMTS = ('%H%M%S', '%H:%M:%S')
 @pytest.mark.parametrize('dt', tuple(DATETIMES))
-@pytest.mark.parametrize('date_fmt', YMD_FMTS)
-@pytest.mark.parametrize('time_fmt', HMS_FMTS)
-@pytest.mark.parametrize('tzoffset', TZOFFSETS)
+@pytest.mark.parametrize('date_fmt,time_fmt,tzoffset', _datetime_formats(HMS_FMTS))
 def test_ymd_hms(dt, date_fmt, time_fmt, tzoffset):
     _isoparse_date_and_time(dt, date_fmt, time_fmt, tzoffset)
 
@@ -117,11 +134,10 @@ DATETIMES = [datetime(2017, 11, 27, 6, 14, 30, 123456)]
 
 
 @pytest.mark.parametrize("dt", tuple(DATETIMES))
-@pytest.mark.parametrize("date_fmt", YMD_FMTS)
 @pytest.mark.parametrize(
-    "time_fmt", [x + sep + "%f" for x in HMS_FMTS for sep in ".,"]
+    "date_fmt,time_fmt,tzoffset",
+    _datetime_formats([x + sep + "%f" for x in HMS_FMTS for sep in ".,"]),
 )
-@pytest.mark.parametrize("tzoffset", TZOFFSETS)
 @pytest.mark.parametrize("precision", list(range(3, 7)))
 def test_ymd_hms_micro(dt, date_fmt, time_fmt, tzoffset, precision):
     # Truncate the microseconds to the desired precision for the representation
@@ -138,11 +154,14 @@ def test_ymd_hms_micro(dt, date_fmt, time_fmt, tzoffset, precision):
 def test_extra_subsecond_digits(dt_str):
     assert isoparse(dt_str) == datetime(2018, 7, 3, 14, 7, 0, 123456)
 
-@pytest.mark.parametrize('tzoffset', FULL_TZOFFSETS)
-def test_full_tzoffsets(tzoffset):
+@pytest.mark.parametrize(
+    'date_fmt,time_fmt,tzoffset',
+    _datetime_formats(
+        [x + sep + '%f' for x in HMS_FMTS for sep in '.,'], FULL_TZOFFSETS
+    ),
+)
+def test_full_tzoffsets(date_fmt, time_fmt, tzoffset):
     dt = datetime(2017, 11, 27, 6, 14, 30, 123456)
-    date_fmt = '%Y-%m-%d'
-    time_fmt = '%H:%M:%S.%f'
 
     _isoparse_date_and_time(dt, date_fmt, time_fmt, tzoffset)
 
@@ -167,7 +186,8 @@ def test_datetime_midnight(dt_str):
 ])
 @pytest.mark.parametrize('sep', [' ', 'a', 'T', '_', '-'])
 def test_isoparse_sep_none(datestr, sep):
-    isostr = datestr + sep + '14:33:09'
+    time_str = '14:33:09' if '-' in datestr else '143309'
+    isostr = datestr + sep + time_str
     assert isoparse(isostr) == datetime(2014, 1, 1, 14, 33, 9)
 
 ##
@@ -271,6 +291,12 @@ def test_bytes(isostr, dt):
         ("2014W01-1", ValueError),  # Inconsistent use of dashes
         ("2014-W011", ValueError),  # Inconsistent use of dashes
         ("20200728121240", ValueError),  # Seconds too short
+        ("2024-01-17T15:21:00-0800", ValueError),
+        ("2024-01-17T152100-08:00", ValueError),
+        ("20240117T15:21:00-08:00", ValueError),
+        ("2024-01-17T152100-0800", ValueError),
+        ("20240117T15:21:00-0800", ValueError),
+        ("20240117T152100-08:00", ValueError),
     ],
 )
 def test_iso_raises(isostr, exception):
@@ -311,11 +337,14 @@ def test_isoparser_byte_sep():
 
 ###
 # Test parse_tzstr
-@pytest.mark.parametrize('tzoffset', FULL_TZOFFSETS)
-def test_parse_tzstr(tzoffset):
+@pytest.mark.parametrize(
+    'date_fmt,time_fmt,tzoffset',
+    _datetime_formats(
+        [x + sep + '%f' for x in HMS_FMTS for sep in '.,'], FULL_TZOFFSETS
+    ),
+)
+def test_parse_tzstr(date_fmt, time_fmt, tzoffset):
     dt = datetime(2017, 11, 27, 6, 14, 30, 123456)
-    date_fmt = '%Y-%m-%d'
-    time_fmt = '%H:%M:%S.%f'
 
     _isoparse_date_and_time(dt, date_fmt, time_fmt, tzoffset)
 

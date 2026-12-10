@@ -133,6 +133,7 @@ class isoparser:
 
         if len(dt_str) > pos:
             if self._sep is None or dt_str[pos:pos + 1] == self._sep:
+                self._check_separator_consistency(dt_str, pos)
                 components += self._parse_isotime(dt_str[pos + 1:])
             else:
                 raise ValueError('String contains unknown ISO components')
@@ -142,6 +143,28 @@ class isoparser:
             return datetime(*components) + timedelta(days=1)
 
         return datetime(*components)
+
+    def _check_separator_consistency(self, dt_str, date_pos):
+        date_str = dt_str[:date_pos]
+        date_style = self._DATE_SEP in date_str if len(date_str) > 4 else None
+
+        time_str = dt_str[date_pos + 1:]
+        tz_pos = next(
+            (i for i, char in enumerate(time_str) if char in b'-+Zz'),
+            len(time_str),
+        )
+        time_str, tz_str = time_str[:tz_pos], time_str[tz_pos:]
+
+        time_style = self._TIME_SEP in time_str if len(time_str) > 2 else None
+        if tz_str[:1] in (b'+', b'-') and len(tz_str) > 3:
+            tz_style = self._TIME_SEP in tz_str
+        else:
+            tz_style = None
+
+        styles = [style for style in (date_style, time_style, tz_style)
+                  if style is not None]
+        if styles and any(style != styles[0] for style in styles[1:]):
+            raise ValueError('Inconsistent use of separators')
 
     @_takes_ascii
     def parse_isodate(self, datestr):
