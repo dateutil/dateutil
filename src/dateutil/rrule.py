@@ -528,7 +528,7 @@ class rrule(rrulebase):
                     self._original_rule['bymonth'] = None
                 if bymonthday is None:
                     bymonthday = dtstart.day
-                    self._original_rule['bymonthday'] = None
+                    self._original_rule["bymonthday"] = None
             elif freq == MONTHLY and bymonthday is None:
                 bymonthday = dtstart.day
                 self._original_rule['bymonthday'] = None
