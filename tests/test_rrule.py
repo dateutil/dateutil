@@ -2816,6 +2816,13 @@ class RRuleTest(unittest.TestCase):
                           datetime(1998, 9, 2, 9, 0),
                           datetime(1999, 9, 2, 9, 0)])
 
+    def testStrUnfoldTab(self):
+        self.assertEqual(list(rrulestr(
+                              "RRULE:FREQ=DAILY;\r\n\tCOUNT=2",
+                              unfold=True,
+                              dtstart=datetime(2026, 1, 1))),
+                         [datetime(2026, 1, 1), datetime(2026, 1, 2)])
+
     def testStrSet(self):
         self.assertEqual(list(rrulestr(
                               "DTSTART:19970902T090000\n"
