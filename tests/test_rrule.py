@@ -94,13 +94,21 @@ class RRuleTest(unittest.TestCase):
                           datetime(1999, 1, 2, 9, 0)])
 
     def testYearlyByMonthDay(self):
-        self.assertEqual(list(rrule(YEARLY,
-                              count=3,
-                              bymonthday=(1, 3),
-                              dtstart=datetime(1997, 9, 2, 9, 0))),
-                         [datetime(1997, 9, 3, 9, 0),
-                          datetime(1997, 10, 1, 9, 0),
-                          datetime(1997, 10, 3, 9, 0)])
+        self.assertEqual(
+            list(
+                rrule(
+                    YEARLY,
+                    count=3,
+                    bymonthday=(1, 3),
+                    dtstart=datetime(1997, 9, 2, 9, 0),
+                )
+            ),
+            [
+                datetime(1997, 9, 3, 9, 0),
+                datetime(1998, 9, 1, 9, 0),
+                datetime(1998, 9, 3, 9, 0),
+            ],
+        )
 
     def testYearlyByMonthAndMonthDay(self):
         self.assertEqual(list(rrule(YEARLY,
@@ -383,15 +391,24 @@ class RRuleTest(unittest.TestCase):
                           datetime(1997, 9, 2, 18, 18, 6)])
 
     def testYearlyBySetPos(self):
-        self.assertEqual(list(rrule(YEARLY,
-                              count=3,
-                              bymonthday=15,
-                              byhour=(6, 18),
-                              bysetpos=(3, -3),
-                              dtstart=datetime(1997, 9, 2, 9, 0))),
-                         [datetime(1997, 11, 15, 18, 0),
-                          datetime(1998, 2, 15, 6, 0),
-                          datetime(1998, 11, 15, 18, 0)])
+        self.assertEqual(
+            list(
+                rrule(
+                    YEARLY,
+                    count=3,
+                    bymonth=range(1, 13),
+                    bymonthday=15,
+                    byhour=(6, 18),
+                    bysetpos=(3, -3),
+                    dtstart=datetime(1997, 9, 2, 9, 0),
+                )
+            ),
+            [
+                datetime(1997, 11, 15, 18, 0),
+                datetime(1998, 2, 15, 6, 0),
+                datetime(1998, 11, 15, 18, 0),
+            ],
+        )
 
     def testMonthly(self):
         self.assertEqual(list(rrule(MONTHLY,
@@ -5134,3 +5151,14 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+def test_yearly_bymonthday_without_bymonth_infers_dtstart_month():
+    dtstart = datetime(2010, 3, 30)
+    rr = rrule(YEARLY, bymonthday=30, dtstart=dtstart, count=4)
+    assert list(rr) == [
+        datetime(2010, 3, 30),
+        datetime(2011, 3, 30),
+        datetime(2012, 3, 30),
+        datetime(2013, 3, 30),
+    ]
