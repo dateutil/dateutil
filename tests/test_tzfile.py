@@ -2308,6 +2308,40 @@ def test_gettz_space_for_underscore(source, zoneinfo_cache):
         assert with_space == tz.gettz("America/New_York")
 
 
+@pytest.fixture
+def tzpath_with_space(tmp_path):
+    """A TZPATH entry with a space in it, and the directory beside it whose
+    name is that entry with the space replaced by an underscore."""
+    STD = ZoneOffset("STD", ZERO)
+    data = construct_zone(
+        [ZoneTransition(datetime(2020, 1, 1), STD, STD)], "STD0"
+    ).read()
+
+    tzpath = tmp_path / "zone info"
+    beside = tmp_path / "zone_info"
+    for directory in (tzpath / "Fictional", beside / "Fictional"):
+        os.makedirs(str(directory))
+
+    (tzpath / "Fictional" / "Zone_Name").write_bytes(data)
+    (beside / "Fictional" / "Beside").write_bytes(data)
+
+    with set_tzpath((str(tzpath),), block_tzdata=True):
+        yield
+
+
+def test_gettz_space_for_underscore_keeps_the_tzpath_entry(tzpath_with_space):
+    """The underscores are tried in the key, not in the TZPATH entry."""
+    zone = tz.gettz("Fictional/Zone Name")
+
+    assert isinstance(zone, tz.tzfile)
+    assert zone.key == "Fictional/Zone Name"
+
+
+def test_gettz_space_for_underscore_stays_on_tzpath(tzpath_with_space):
+    """A zone beside a TZPATH entry with a space in it is not found."""
+    assert tz.gettz("Fictional/Beside") is None
+
+
 ####
 # Key handling in gettz
 @pytest.mark.parametrize("zoneinfo_cache", ["fat"], indirect=True)
