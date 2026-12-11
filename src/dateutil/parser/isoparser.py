@@ -38,12 +38,17 @@ def _takes_ascii(f):
 
 
 class isoparser:
-    def __init__(self, sep=None):
+    _strict_separators = False
+
+    def __init__(self, sep=None, *, strict_separators=False):
         """
         :param sep:
             A single character that separates date and time portions. If
             ``None``, the parser will accept any single character.
-            For strict ISO-8601 adherence, pass ``'T'``.
+            For the ISO-8601 date-time separator, pass ``'T'``.
+        :param strict_separators:
+            Reject a combination of basic and extended date, time, or
+            UTC offset forms. Defaults to ``False`` for compatibility.
         """
         if sep is not None:
             if (len(sep) != 1 or ord(sep) >= 128 or sep in '0123456789'):
@@ -53,6 +58,7 @@ class isoparser:
             sep = sep.encode('ascii')
 
         self._sep = sep
+        self._strict_separators = strict_separators
 
     @_takes_ascii
     def isoparse(self, dt_str):
@@ -133,7 +139,8 @@ class isoparser:
 
         if len(dt_str) > pos:
             if self._sep is None or dt_str[pos:pos + 1] == self._sep:
-                self._check_separator_consistency(dt_str, pos)
+                if self._strict_separators:
+                    self._check_separator_consistency(dt_str, pos)
                 components += self._parse_isotime(dt_str[pos + 1:])
             else:
                 raise ValueError('String contains unknown ISO components')
@@ -145,26 +152,26 @@ class isoparser:
         return datetime(*components)
 
     def _check_separator_consistency(self, dt_str, date_pos):
-        date_str = dt_str[:date_pos]
-        date_style = self._DATE_SEP in date_str if len(date_str) > 4 else None
-
-        time_str = dt_str[date_pos + 1:]
-        tz_pos = next(
-            (i for i, char in enumerate(time_str) if char in b'-+Zz'),
-            len(time_str),
+        date = dt_str[:date_pos]
+        time_and_offset = dt_str[date_pos + 1 :]
+        offset_pos = next(
+            (i for i, char in enumerate(time_and_offset) if char in b"+-Zz"),
+            len(time_and_offset),
         )
-        time_str, tz_str = time_str[:tz_pos], time_str[tz_pos:]
+        time, offset = (
+            time_and_offset[:offset_pos],
+            time_and_offset[offset_pos:],
+        )
+        styles = []
+        if len(date) > 4:
+            styles.append(self._DATE_SEP in date)
+        if len(time) > 2:
+            styles.append(self._TIME_SEP in time)
+        if offset[:1] in (b"+", b"-") and len(offset) > 3:
+            styles.append(self._TIME_SEP in offset)
 
-        time_style = self._TIME_SEP in time_str if len(time_str) > 2 else None
-        if tz_str[:1] in (b'+', b'-') and len(tz_str) > 3:
-            tz_style = self._TIME_SEP in tz_str
-        else:
-            tz_style = None
-
-        styles = [style for style in (date_style, time_style, tz_style)
-                  if style is not None]
-        if styles and any(style != styles[0] for style in styles[1:]):
-            raise ValueError('Inconsistent use of separators')
+        if len(set(styles)) > 1:
+            raise ValueError("Inconsistent use of separators")
 
     @_takes_ascii
     def parse_isodate(self, datestr):
