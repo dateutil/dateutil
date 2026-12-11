@@ -1,0 +1,3 @@
+Fixed ``tz.tzstr`` accepting DST rules with out-of-range month, week,
+weekday, or year day values and producing transitions on the wrong date.
+Reported and fixed by @RafuCyberSec (gh pr #1708)
