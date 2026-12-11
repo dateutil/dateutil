@@ -1508,9 +1508,8 @@ class _tzparser:
                         i += 1
                         x.jyday = int(l[i])
                         if not 1 <= x.jyday <= 365:
-                            raise ValueError(
-                                "Julian day must be in 1..365")
-                    elif l[i] == 'M':
+                            raise ValueError("Julian day must be in 1..365")
+                    elif l[i] == "M":
                         # month[-.]week[-.]weekday
                         used_idxs.append(i)
                         i += 1
@@ -1540,8 +1539,7 @@ class _tzparser:
                         # year day (zero based)
                         yday = int(l[i])
                         if not 0 <= yday <= 365:
-                            raise ValueError(
-                                "year day must be in 0..365")
+                            raise ValueError("year day must be in 0..365")
                         x.yday = yday + 1
 
                     used_idxs.append(i)

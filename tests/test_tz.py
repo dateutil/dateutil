@@ -1731,23 +1731,26 @@ def test_valid_dateutil_format(tz_str, expected):
 
 
 @pytest.mark.tzstr
-@pytest.mark.parametrize('tz_str', [
-    'hdfiughdfuig,dfughdfuigpu87ñ::',
-    ',dfughdfuigpu87ñ::',
-    '-1:WART4WARST,J1,J365/25',
-    'WART4WARST,J1,J365/-25',
-    'IST-2IDT,M3.4.-1/26,M10.5.0',
-    'IST-2IDT,M3,2000,1/26,M10,5,0',
-    'EST5EDT,M0.1.0,M11.1.0',
-    'EST5EDT,M13.1.0,M11.1.0',
-    'EST5EDT,M3.0.0,M11.1.0',
-    'EST5EDT,M3.6.0,M11.1.0',
-    'EST5EDT,M3.1.7,M11.1.0',
-    'EST5EDT,M3.2.0,M11.1.7',
-    'EST5EDT,J0,J300',
-    'EST5EDT,J366,J300',
-    'EST5EDT,366,300',
-])
+@pytest.mark.parametrize(
+    "tz_str",
+    [
+        "hdfiughdfuig,dfughdfuigpu87ñ::",
+        ",dfughdfuigpu87ñ::",
+        "-1:WART4WARST,J1,J365/25",
+        "WART4WARST,J1,J365/-25",
+        "IST-2IDT,M3.4.-1/26,M10.5.0",
+        "IST-2IDT,M3,2000,1/26,M10,5,0",
+        "EST5EDT,M0.1.0,M11.1.0",
+        "EST5EDT,M13.1.0,M11.1.0",
+        "EST5EDT,M3.0.0,M11.1.0",
+        "EST5EDT,M3.6.0,M11.1.0",
+        "EST5EDT,M3.1.7,M11.1.0",
+        "EST5EDT,M3.2.0,M11.1.7",
+        "EST5EDT,J0,J300",
+        "EST5EDT,J366,J300",
+        "EST5EDT,366,300",
+    ],
+)
 def test_invalid_GNU_tzstr(tz_str):
     with pytest.raises(ValueError):
         tz.tzstr(tz_str)
