@@ -53,7 +53,7 @@ def default_tzinfo(dt, tzinfo):
     :return:
         Returns an aware :py:class:`datetime.datetime`.
     """
-    if dt.tzinfo is not None:
+    if dt.utcoffset() is not None:
         return dt
     else:
         return dt.replace(tzinfo=tzinfo)
