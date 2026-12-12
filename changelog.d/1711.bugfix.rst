@@ -1,0 +1,1 @@
+Fixed quoted ``TZID`` parameters in ``rrulestr`` recurrence input so timezone identifiers resolve without retaining the surrounding quotes. Reported by @swastiktawate (gh issue #1710). Fixed by @rriyansh (gh pr #1711).
