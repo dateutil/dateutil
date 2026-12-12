@@ -1600,6 +1600,8 @@ class _rrulestr:
                                'not %s' % tzids)
                         raise ValueError(msg)
 
+                if len(tzkey) >= 2 and tzkey[0] == tzkey[-1] == '"':
+                    tzkey = tzkey[1:-1]
                 TZID = tzlookup(tzkey)
                 continue
 
