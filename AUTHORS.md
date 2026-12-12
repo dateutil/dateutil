@@ -103,6 +103,7 @@ switch, and thus all their contributions are dual-licensed.
 - Pierre Gergondet <pierre.gergondet@MASKED> (gh: @gergondet) **D**
 - Quentin Pradet <quentin@MASKED>
 - Raymond Cha (gh: @weatherpattern) **D**
+- Reyansh Dixit (gh: @rriyansh) **D**
 - Ridhi Mahajan <ridhikmahajan@MASKED> **D**
 - Robin Henriksson Törnström <gh: @MrRawbin> **D**
 - Rowan Walsh (gh: @rowan-walsh) **D**

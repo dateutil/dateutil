@@ -2690,6 +2690,38 @@ class RRuleTest(unittest.TestCase):
                           datetime(1998, 9, 2, 9, 0, tzinfo=NYC),
                           datetime(1999, 9, 2, 9, 0, tzinfo=NYC)])
 
+    def testStrWithQuotedTZID(self):
+        NYC = tz.gettz("America/New_York")
+        self.assertIsNotNone(NYC)
+        rule = rrulestr(
+            'DTSTART;TZID="America/New_York":20230101T090000\n'
+            "RRULE:FREQ=DAILY;COUNT=2\n"
+        )
+        self.assertEqual(
+            list(rule),
+            [
+                datetime(2023, 1, 1, 9, 0, tzinfo=NYC),
+                datetime(2023, 1, 2, 9, 0, tzinfo=NYC),
+            ],
+        )
+
+    def testStrSetExDateWithQuotedTZIDMapping(self):
+        NYC = tz.gettz("America/New_York")
+        self.assertIsNotNone(NYC)
+        rule = rrulestr(
+            "DTSTART;TZID=Eastern:20230101T090000\n"
+            "RRULE:FREQ=DAILY;COUNT=3\n"
+            'EXDATE;VALUE=DATE-TIME;TZID="Eastern":20230102T090000\n',
+            tzids={"Eastern": NYC},
+        )
+        self.assertEqual(
+            list(rule),
+            [
+                datetime(2023, 1, 1, 9, 0, tzinfo=NYC),
+                datetime(2023, 1, 3, 9, 0, tzinfo=NYC),
+            ],
+        )
+
     def testStrWithTZIDMapping(self):
         rrstr = ("DTSTART;TZID=Eastern:19970902T090000\n" +
                  "RRULE:FREQ=YEARLY;COUNT=3")
