@@ -2498,10 +2498,38 @@ class TzPickleTest(PicklableMixin, unittest.TestCase):
         tzc = tz.tzfile(BytesIO(base64.b64decode(NEW_YORK)))
         self.assertPicklable(tzc)
 
-    @unittest.skip("Known failure")
-    def testPickleTzICal(self):
+    def testPickleTzICalRoundTrip(self):
+        # GH #1242. tzical equality is undefined, so this checks the offsets
+        # instead of assertPicklable.
         tzc = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
-        self.assertPicklable(tzc)
+
+        def get_dts(tzi):
+            return [
+                datetime(2003, 1, 15, 12, tzinfo=tzi),
+                datetime(2003, 7, 15, 12, tzinfo=tzi),
+                tz.enfold(datetime(2003, 10, 26, 1, 30, tzinfo=tzi)),
+            ]
+
+        # Use the zone first so a cache would show up in the pickle if kept.
+        expected = [
+            (dt.utcoffset(), dt.dst(), dt.tzname()) for dt in get_dts(tzc)
+        ]
+        cold = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
+        self.assertEqual(pickle.dumps(tzc), pickle.dumps(cold))
+
+        get_nobj = self._get_nobj_file if self._asfile else self._get_nobj_bytes
+        ntzc = get_nobj(tzc, {}, {})
+        self.assertIsNot(tzc, ntzc)
+        self.assertEqual(repr(ntzc), repr(tzc))
+
+        actual = [
+            (dt.utcoffset(), dt.dst(), dt.tzname()) for dt in get_dts(ntzc)
+        ]
+        self.assertEqual(actual, expected)
+
+        ndt = get_nobj(datetime(2003, 7, 15, 12, tzinfo=tzc), {}, {})
+        self.assertEqual(ndt.utcoffset(), timedelta(hours=-4))
+        self.assertEqual(ndt.tzname(), "EDT")
 
     @requires_tzdata
     def testPickleZoneFileGettz(self):

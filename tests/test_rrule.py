@@ -28,6 +28,7 @@ from dateutil.rrule import (
     rrule,
     rruleset,
     rrulestr,
+    weekday,
 )
 
 
@@ -5134,3 +5135,17 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+@pytest.mark.parametrize("protocol", list(range(pickle.HIGHEST_PROTOCOL + 1)))
+@pytest.mark.parametrize(
+    "original",
+    [weekday(1), weekday(1, 2)],
+    ids=["without_n", "with_n"],
+)
+def test_weekday_pickle_protocols(original, protocol):
+    restored = pickle.loads(pickle.dumps(original, protocol))
+    assert restored == original
+    assert restored.weekday == original.weekday
+    assert restored.n == original.n
+    assert type(restored) is weekday

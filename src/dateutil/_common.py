@@ -30,6 +30,11 @@ class weekday:
           self.n,
         ))
 
+    def __getstate__(self):
+        # Protocols 0 and 1 can't pickle a class with __slots__ unless it
+        # defines __getstate__.
+        return None, {"weekday": self.weekday, "n": self.n}
+
     def __repr__(self):
         s = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")[self.weekday]
         if not self.n:
