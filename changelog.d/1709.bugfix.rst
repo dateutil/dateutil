@@ -1,0 +1,3 @@
+Fixed :func:`dateutil.utils.default_tzinfo` leaving a datetime naive when
+its ``tzinfo`` returns ``None`` for the UTC offset.
+Reported and fixed by @JulioIglesia15 (gh pr #1709)
