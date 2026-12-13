@@ -1,0 +1,4 @@
+Stop bounded queries on uncached recurrence sets from scanning past the
+query limit when later candidates are excluded. Reported by @jone (gh issue
+#1393). The bounded merge was proposed by @SnakeO. Fixed by @eureka618
+(gh pr #1712).
