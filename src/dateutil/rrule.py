@@ -187,12 +187,15 @@ class rrulebase:
         if self._cache_complete:
             return item in self._cache
         else:
-            for i in self:
+            for i in self._iter_before(item):
                 if i == item:
                     return True
                 elif i > item:
                     return False
         return False
+
+    def _iter_before(self, upper):
+        return self._cache if self._cache_complete else self
 
     # __len__() introduces a large performance penalty.
     def count(self):
@@ -207,10 +210,7 @@ class rrulebase:
         """ Returns the last recurrence before the given datetime instance. The
             inc keyword defines what happens if dt is an occurrence. With
             inc=True, if dt itself is an occurrence, it will be returned. """
-        if self._cache_complete:
-            gen = self._cache
-        else:
-            gen = self
+        gen = self._iter_before(dt)
         last = None
         if inc:
             for i in gen:
@@ -288,10 +288,7 @@ class rrulebase:
         The inc keyword defines what happens if after and/or before are
         themselves occurrences. With inc=True, they will be included in the
         list, if they are found in the recurrence set. """
-        if self._cache_complete:
-            gen = self._cache
-        else:
-            gen = self
+        gen = self._iter_before(before)
         started = False
         l = []
         if inc:
@@ -1394,7 +1391,27 @@ class rruleset(rrulebase):
             even if some inclusive rrule or rdate matches them. """
         self._exdate.append(exdate)
 
-    def _iter(self):
+    def _iter_before(self, upper):
+        if (
+            type(self) is rruleset
+            and self._cache is None
+            and (self._exrule or self._exdate)
+            and type(upper) is datetime.datetime
+        ):
+            # The heap and the upper bound must use the same wall-time order.
+            # Comparisons across time zones can change order at DST transitions.
+            tzinfo = upper.tzinfo
+            if all(
+                type(rule) is rrule and rule._tzinfo is tzinfo
+                for rule in self._rrule
+            ) and all(
+                type(day) is datetime.datetime and day.tzinfo is tzinfo
+                for day in self._rdate
+            ):
+                return self._iter(upper)
+        return super()._iter_before(upper)
+
+    def _iter(self, upper=None):
         rlist = []
         self._rdate.sort()
         self._genitem(rlist, iter(self._rdate))
@@ -1420,6 +1437,8 @@ class rruleset(rrulebase):
                 if not exlist or ritem != exlist[0]:
                     total += 1
                     yield ritem.dt
+                elif upper is not None and ritem.dt > upper:
+                    return
                 lastdt = ritem.dt
             next(ritem)
             if rlist and rlist[0] is ritem:
