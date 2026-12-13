@@ -1335,7 +1335,9 @@ def datetime_ambiguous(dt, tz=None):
     same_offset = wall_0.utcoffset() == wall_1.utcoffset()
     same_dst = wall_0.dst() == wall_1.dst()
 
-    return not (same_offset and same_dst)
+    # Under PEP 495, fold also changes the offset of a time in a gap, which
+    # is imaginary rather than ambiguous.
+    return not (same_offset and same_dst) and datetime_exists(wall_0)
 
 
 def resolve_imaginary(dt):
