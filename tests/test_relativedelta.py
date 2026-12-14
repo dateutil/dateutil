@@ -722,6 +722,25 @@ class RelativeDeltaTest(unittest.TestCase):
         ]
 
 
+@pytest.mark.parametrize(
+    "start, leapdays, expected",
+    [
+        (date(2024, 2, 28), 1, date(2024, 2, 28)),
+        (date(2024, 2, 29), 1, date(2024, 3, 1)),
+        (date(2024, 2, 29), -1, date(2024, 2, 28)),
+        (date(2024, 3, 1), 1, date(2024, 3, 2)),
+        (date(2023, 3, 1), 1, date(2023, 3, 1)),
+    ],
+)
+def test_leapdays_after_february_28(start, leapdays, expected):
+    assert start + relativedelta(leapdays=leapdays) == expected
+
+
+def test_leapdays_after_month_end_clamping():
+    delta = relativedelta(months=1, leapdays=1)
+    assert date(2024, 1, 31) + delta == date(2024, 3, 1)
+
+
 @pytest.mark.parametrize("year", [1900, 2000, 2001, 2024])
 def test_yearday_is_ordinal_day(year):
     first = date(year, 1, 1)
