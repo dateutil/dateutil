@@ -288,24 +288,21 @@ class rrulebase:
         :yields: Yields a sequence of `datetime` objects.
         """
 
+        cache = self._cache
         if (
             self._cache_complete
             and (count is None or isinstance(count, int))
-            and len(self._cache) > _CACHE_BISECT_THRESHOLD
-            and self._cache[_CACHE_BISECT_THRESHOLD] <= dt
+            and len(cache) > _CACHE_BISECT_THRESHOLD
+            and cache[_CACHE_BISECT_THRESHOLD] <= dt
         ):
             if inc:
-                i = bisect.bisect_left(self._cache, dt)
+                i = bisect.bisect_left(cache, dt)
             else:
-                i = bisect.bisect_right(self._cache, dt)
+                i = bisect.bisect_right(cache, dt)
 
-            stop = (
-                len(self._cache)
-                if count is None
-                else min(len(self._cache), i + count)
-            )
+            stop = len(cache) if count is None else min(len(cache), i + count)
             for j in range(i, stop):
-                yield self._cache[j]
+                yield cache[j]
             return
         elif self._cache_complete:
             gen = self._cache
