@@ -2682,6 +2682,46 @@ class RRuleTest(unittest.TestCase):
             ],
         )
 
+    def testCachePostXafterMutationWhileSuspended(self):
+        start = datetime(2026, 1, 1)
+
+        def mutate(rules, operation):
+            if operation == "rdate":
+                rules.rdate(start + timedelta(days=150))
+            elif operation == "rrule":
+                rules.rrule(
+                    rrule(DAILY, dtstart=start + timedelta(days=150), count=2)
+                )
+            elif operation == "exdate":
+                rules.exdate(start + timedelta(days=52))
+            else:
+                rules.exrule(
+                    rrule(DAILY, dtstart=start + timedelta(days=52), count=2)
+                )
+
+        for operation in ("rdate", "rrule", "exdate", "exrule"):
+            for offset in (0, 32, 50):
+                for count in (3, None, 3.0):
+                    for inc in (False, True):
+                        for rebuild in (False, True):
+                            rules = rruleset(cache=True)
+                            rules.rrule(rrule(DAILY, dtstart=start, count=100))
+                            list(rules)
+                            target = start + timedelta(days=offset)
+                            expected = list(
+                                rules.xafter(target, count=count, inc=inc)
+                            )
+                            dates = rules.xafter(target, count=count, inc=inc)
+                            self.assertEqual(next(dates), expected[0])
+                            mutate(rules, operation)
+                            if rebuild:
+                                list(rules)
+                            self.assertEqual(
+                                list(dates),
+                                expected[1:],
+                                (operation, offset, count, inc, rebuild),
+                            )
+
     def testCachePostXafterNonIntegerCount(self):
         dtstart = datetime(1997, 9, 2, 9, 0)
         rr = rrule(DAILY, count=100, cache=True, dtstart=dtstart)
