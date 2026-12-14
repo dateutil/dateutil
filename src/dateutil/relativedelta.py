@@ -384,7 +384,7 @@ class relativedelta:
             if value is not None:
                 repl[attr] = value
         days = self.days
-        if self.leapdays and month > 2 and calendar.isleap(year):
+        if self.leapdays and (month, day) > (2, 28) and calendar.isleap(year):
             days += self.leapdays
         ret = (other.replace(**repl)
                + datetime.timedelta(days=days,
