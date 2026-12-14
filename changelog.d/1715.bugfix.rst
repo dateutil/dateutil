@@ -1,0 +1,3 @@
+Fixed ``relativedelta`` skipping the ``leapdays`` adjustment when the resolved date
+is February 29. Reported by @Fries-tempura (gh issue #1714). Fixed by
+@Yuzu482 (gh pr #1715)
