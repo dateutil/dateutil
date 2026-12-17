@@ -1125,10 +1125,24 @@ class rrule(rrulebase):
 
 
 class _iterinfo:
-    __slots__ = ["rrule", "lastyear", "lastmonth",
-                 "yearlen", "nextyearlen", "yearordinal", "yearweekday",
-                 "mmask", "mrange", "mdaymask", "nmdaymask",
-                 "wdaymask", "wnomask", "nwdaymask", "eastermask"]
+    __slots__ = [
+        "rrule",
+        "lastyear",
+        "lastmonth",
+        "yearlen",
+        "nextyearlen",
+        "yearordinal",
+        "yearweekday",
+        "mmask",
+        "mrange",
+        "mdaymask",
+        "nmdaymask",
+        "wdaymask",
+        "wnomask",
+        "nwdaymask",
+        "eastermask",
+        "dset",
+    ]
 
     def __init__(self, rrule):
         for attr in self.__slots__:
@@ -1144,8 +1158,12 @@ class _iterinfo:
             firstyday = datetime.date(year, 1, 1)
             self.yearordinal = firstyday.toordinal()
             self.yearweekday = firstyday.weekday()
+            if rr._freq != YEARLY:
+                # Shared by the m/w/ddayset methods. _iter only reads the
+                # [start:end] slots that each of them fills in.
+                self.dset = [None] * (self.yearlen + 7)
 
-            wday = datetime.date(year, 1, 1).weekday()
+            wday = self.yearweekday
             if self.yearlen == 365:
                 self.mmask = M365MASK
                 self.mdaymask = MDAY365MASK
@@ -1269,7 +1287,7 @@ class _iterinfo:
         return list(range(self.yearlen)), 0, self.yearlen
 
     def mdayset(self, year, month, day):
-        dset = [None]*self.yearlen
+        dset = self.dset
         start, end = self.mrange[month-1:month+1]
         for i in range(start, end):
             dset[i] = i
@@ -1277,7 +1295,7 @@ class _iterinfo:
 
     def wdayset(self, year, month, day):
         # We need to handle cross-year weeks here.
-        dset = [None]*(self.yearlen+7)
+        dset = self.dset
         i = datetime.date(year, month, day).toordinal()-self.yearordinal
         start = i
         for j in range(7):
@@ -1291,7 +1309,7 @@ class _iterinfo:
         return dset, start, i
 
     def ddayset(self, year, month, day):
-        dset = [None] * self.yearlen
+        dset = self.dset
         i = datetime.date(year, month, day).toordinal() - self.yearordinal
         dset[i] = i
         return dset, i, i + 1
