@@ -1,0 +1,2 @@
+Improved the performance of ``rrule`` iteration for rules that are not YEARLY by
+reusing one list per year. Reported and fixed by @g4lb (gh pr #1717)
