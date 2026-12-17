@@ -50,6 +50,7 @@ switch, and thus all their contributions are dual-licensed.
 - Elvis Pranskevichus <el@MASKED>
 - Fan Huang <fanhuang.scb@gmail.com>(gh: @fhuang5) **D**
 - Florian Rathgeber (gh: @kynan) **D**
+- g4lb (gh: @g4lb) **D**
 - Gabriel Bianconi <gabriel@MASKED> (gh: @GabrielBianconi) **D**
 - Gabriel Poesia <gabriel.poesia@MASKED>
 - Gökçen Nurlu <gnurlu1@bloomberg.net> (gh: @gokcennurlu) **D**
