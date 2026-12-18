@@ -6,6 +6,11 @@ things agents most often get wrong.
 
 ## Before opening an issue or pull request
 
+Do not search the codebase for possible problems just to open issues or pull
+requests. We only want issues and pull requests intended to fix problems that
+have come up in real systems (production bugs, downstream failures, and the
+like), not speculative findings.
+
 Search for existing work first, and include closed and merged items:
 
 ```bash
@@ -33,8 +38,9 @@ Before reporting a bug, confirm it reproduces on the current `master` branch.
 
 Follow the bug report guidance in [CONTRIBUTING.md](CONTRIBUTING.md): a
 minimal, self-contained reproducer, the `dateutil` and Python versions, and
-what happens versus what you expected. For new features, open an issue for
-discussion before writing a pull request.
+what happens versus what you expected. Also explain how the issue was
+discovered and what kinds of real systems are affected. For new features, open
+an issue for discussion before writing a pull request.
 
 ## Pull requests
 
