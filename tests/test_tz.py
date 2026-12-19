@@ -2097,6 +2097,30 @@ def test_tzical_offset_non_digit(offset):
         tz.tzical(StringIO(tz_str))
 
 
+def test_tzical_time_only():
+    tzc = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
+    t = dt_time(13, 20, tzinfo=tzc)
+
+    assert t.utcoffset() is None
+    assert t.dst() is None
+    assert t.tzname() is None
+
+
+def test_tzical_time_only_format_z():
+    tzc = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
+    t = dt_time(13, 20, tzinfo=tzc)
+
+    assert t.strftime('%H%M%Z') == '1320'
+
+
+def test_tzical_tzinfo_none_dt():
+    tzc = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
+
+    assert tzc.utcoffset(None) is None
+    assert tzc.dst(None) is None
+    assert tzc.tzname(None) is None
+
+
 class TZTest(unittest.TestCase):
     def testFileStart1(self):
         tzc = tz.tzfile(BytesIO(base64.b64decode(TZFILE_EST5EDT)))
