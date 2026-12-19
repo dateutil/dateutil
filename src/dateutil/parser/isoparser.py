@@ -75,6 +75,9 @@ class isoparser:
 
         Uncommon:
 
+        - ``YYYY-DDD`` or ``YYYYDDD`` - ordinal date, where ``DDD`` is the day
+          of the year (``001`` to ``365``, or ``366`` in a leap year).
+          For example, ``2024-060`` is February 29, 2024.
         - ``YYYY-Www`` or ``YYYYWww`` - ISO week (day defaults to 0)
         - ``YYYY-Www-D`` or ``YYYYWwwD`` - ISO week and day
 

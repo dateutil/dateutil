@@ -1,0 +1,1 @@
+Documented the ordinal date formats accepted by ``isoparse``. Fixed by @BernardoCarvajal (gh pr #1718)
