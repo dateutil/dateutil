@@ -1,0 +1,1 @@
+Fixed ``tz.tzlocal()`` returning the wrong offset and name in zones with negative DST, such as ``Europe/Dublin`` with the main-format IANA data. Reported by @shardtor (gh issue #1009). Fixed by @adnair2024 (gh pr #1720)
