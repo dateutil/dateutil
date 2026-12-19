@@ -1040,6 +1040,65 @@ def test_tzlocal_time_only_tzname(tzvar, tzname):
         assert dt_time(13, 20, tzinfo=tz.tzlocal()).tzname() == tzname
 
 
+# Europe/Dublin's POSIX rule from the IANA data, where IST (summer) is standard
+# time and GMT (winter) is "daylight saving time" with a -1 hour offset.
+TZ_DUBLIN_NEGATIVE_DST = "IST-1GMT0,M10.5.0,M3.5.0/1"
+TZ_LONDON = "GMT0BST,M3.5.0,M10.5.0"
+
+
+@mark_tzlocal_nix
+@pytest.mark.parametrize(
+    "dt, offset, name",
+    [
+        (datetime(2020, 2, 29, 19), timedelta(0), "GMT"),
+        (datetime(2020, 7, 1, 12), timedelta(hours=1), "IST"),
+    ],
+)
+def test_tzlocal_negative_dst(dt, offset, name):
+    # gh issue #1009
+    with TZEnvContext(TZ_DUBLIN_NEGATIVE_DST):
+        dt = dt.replace(tzinfo=tz.tzlocal())
+        assert dt.utcoffset() == offset
+        assert dt.tzname() == name
+
+
+@mark_tzlocal_nix
+def test_tzlocal_negative_dst_ambiguous():
+    with TZEnvContext(TZ_DUBLIN_NEGATIVE_DST):
+        dt = datetime(2018, 10, 28, 1, 30, tzinfo=tz.tzlocal())
+
+        assert tz.datetime_ambiguous(dt)
+        assert dt.utcoffset() == timedelta(hours=1)
+        assert dt.tzname() == "IST"
+        assert tz.enfold(dt, fold=1).utcoffset() == timedelta(0)
+        assert tz.enfold(dt, fold=1).tzname() == "GMT"
+
+
+@mark_tzlocal_nix
+def test_tzlocal_negative_dst_matches_positive_dst():
+    # Dublin and London follow the same clock changes, so the tzlocal()
+    # offsets should match hour by hour, transitions included. 01:00 on
+    # 2018-03-25 is skipped because it doesn't exist in either zone.
+    gap = datetime(2018, 3, 25, 1)
+
+    def offsets(tzvar):
+        with TZEnvContext(tzvar):
+            tzi = tz.tzlocal()
+            start = datetime(2018, 1, 1)
+            out = []
+            for hours in range(24 * 365):
+                naive = start + timedelta(hours=hours)
+                if naive == gap:
+                    continue
+                dt = naive.replace(tzinfo=tzi)
+                for fold in (0, 1):
+                    dt = tz.enfold(dt, fold=fold)
+                    out.append((dt.utcoffset(), tz.datetime_ambiguous(dt)))
+            return out
+
+    assert offsets(TZ_DUBLIN_NEGATIVE_DST) == offsets(TZ_LONDON)
+
+
 @pytest.mark.gettz
 class GettzTest(TzSourceMixin, unittest.TestCase, TzFoldMixin):
     gettz = staticmethod(tz.gettz)
