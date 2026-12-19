@@ -966,3 +966,44 @@ def test_parsererror_repr():
     s = repr(ParserError("Problem with string: %s", "2019-01-01"))
 
     assert s == "ParserError('Problem with string: %s', '2019-01-01')"
+
+
+def test_timelex_split_ascii_fast_path_parity():
+    from io import StringIO
+    from dateutil.parser._parser import _timelex
+
+    cases = [
+        "",
+        "2026-12-19T12:34:56+08:00",
+        "Sat, 19 Dec 2026 12:34:56 GMT",
+        "December 19, 2026 12:34:56 PM",
+        "2026/12/19 12:34:56.123456",
+        "19-Dec-2026\t12:34:56\nUTC\r\x0b\x0c\x1c\x1d\x1e\x1f",
+        "2026\x00-12-19 12:34:56,789",
+        "Sep.20.2009",
+        "12.34.56",
+        "12,34",
+        "12,.0",
+        "12,",
+        "1,2",
+        "0.A",
+        "0.A ",
+        "12.",
+        ".12",
+        "19 déc. 2026",
+        b"2026-12-19 12:34:56",
+        bytearray(b"2026-12-19 12:34:56.5"),
+    ]
+    for case in cases:
+        assert _timelex.split(case) == list(_timelex(case))
+
+    # File-like streams still work
+    assert _timelex.split(StringIO("2026-12-19")) == ["2026", "-", "12", "-", "19"]
+
+    # Subclasses overriding character predicates bypass the _timelex fast path
+    class CustomTimelex(_timelex):
+        @classmethod
+        def isword(cls, nextchar):
+            return nextchar.isalpha() or nextchar == "_"
+
+    assert CustomTimelex.split("foo_bar 2026") == ["foo_bar", " ", "2026"]
