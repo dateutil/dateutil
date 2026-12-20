@@ -1,0 +1,3 @@
+Fixed ``rrulestr`` dropping the time zone or failing to parse ``DTSTART``
+and ``EXDATE`` with quoted ``TZID`` values. Reported by @swastiktawate
+(gh issue #1710). Fixed by @diregoblin (gh pr #1723).
