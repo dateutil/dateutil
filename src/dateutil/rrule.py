@@ -1677,11 +1677,18 @@ class _rrulestr:
                     i += 1
         else:
             lines = _split_unquoted(s)
-        if (not forceset and len(lines) == 1 and (s.find(':') == -1 or
-                                                  s[:6].upper() == 'RRULE:')):
-            return self._parse_rfc_rrule(lines[0].upper(), cache=cache,
-                                         dtstart=dtstart, ignoretz=ignoretz,
-                                         tzinfos=tzinfos)
+        if (
+            not forceset
+            and len(lines) == 1
+            and (s.find(":") == -1 or s[:6].upper() == "RRULE:")
+        ):
+            return self._parse_rfc_rrule(
+                lines[0].upper(),
+                cache=cache,
+                dtstart=dtstart,
+                ignoretz=ignoretz,
+                tzinfos=tzinfos,
+            )
         else:
             rrulevals = []
             rdatevals = []
@@ -1690,13 +1697,13 @@ class _rrulestr:
             for line in lines:
                 if not line:
                     continue
-                parts = _split_unquoted(line, ':', 1)
+                parts = _split_unquoted(line, ":", 1)
                 if len(parts) == 1:
                     name = "RRULE"
                     value = line
                 else:
                     name, value = parts
-                name, *parms = _split_unquoted(name, ';')
+                name, *parms = _split_unquoted(name, ";")
                 name = name.upper()
                 value = value.upper()
                 if name == "RRULE":
@@ -1717,12 +1724,14 @@ class _rrulestr:
                     exrulevals.append(value)
                 elif name == "EXDATE":
                     exdatevals.extend(
-                        self._parse_date_value(value, parms, ignoretz,
-                                               tzids, tzinfos)
+                        self._parse_date_value(
+                            value, parms, ignoretz, tzids, tzinfos
+                        )
                     )
                 elif name == "DTSTART":
-                    dtvals = self._parse_date_value(value, parms, ignoretz,
-                                                    tzids, tzinfos)
+                    dtvals = self._parse_date_value(
+                        value, parms, ignoretz, tzids, tzinfos
+                    )
                     if len(dtvals) != 1:
                         raise ValueError("Multiple DTSTART values specified:" +
                                          value)
