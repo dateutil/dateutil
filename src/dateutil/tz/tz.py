@@ -1076,7 +1076,9 @@ def __get_gettz():
                     for path in _tzpath.TZPATH:
                         filepath = os.path.join(path, name)
                         if not os.path.isfile(filepath):
-                            filepath = filepath.replace(' ', '_')
+                            filepath = os.path.join(
+                                path, name.replace(" ", "_")
+                            )
                             if not os.path.isfile(filepath):
                                 continue
                         try:
