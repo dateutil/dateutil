@@ -11,7 +11,6 @@ import datetime
 import heapq
 import itertools
 import math
-import re
 import sys
 from functools import wraps
 # For warning about deprecation of until and count
@@ -1427,6 +1426,30 @@ class rruleset(rrulebase):
         self._len = total
 
 
+def _split_unquoted(text, sep=None, maxsplit=-1):
+    """Split outside RFC 5545 quoted parameter values."""
+    if '"' not in text:
+        return text.split(sep, maxsplit)
+
+    fields = []
+    start = 0
+    quoted = False
+    for i, char in enumerate(text):
+        if char == '"':
+            quoted = not quoted
+        elif not quoted and (char.isspace() if sep is None else char == sep):
+            if sep is not None or i > start:
+                fields.append(text[start:i])
+            start = i + 1
+            if len(fields) == maxsplit:
+                break
+    if quoted:
+        raise ValueError("Unclosed quoted parameter")
+    if sep is not None or start < len(text):
+        fields.append(text[start:])
+    return fields
+
+
 class _rrulestr:
     """ Parses a string representation of a recurrence rule or set of
     recurrence rules.
@@ -1572,8 +1595,7 @@ class _rrulestr:
                 raise ValueError("invalid '%s': %s" % (name, value))
         return rrule(dtstart=dtstart, cache=cache, **rrkwargs)
 
-    def _parse_date_value(self, date_value, parms, rule_tzids,
-                          ignoretz, tzids, tzinfos):
+    def _parse_date_value(self, date_value, parms, ignoretz, tzids, tzinfos):
         global parser
         if not parser:
             from dateutil import parser
@@ -1583,11 +1605,12 @@ class _rrulestr:
         TZID = None
 
         for parm in parms:
-            if parm.startswith("TZID="):
-                try:
-                    tzkey = rule_tzids[parm.split('TZID=')[-1]]
-                except KeyError:
-                    continue
+            if parm[:5].upper() == "TZID=":
+                tzkey = parm[5:]
+                if tzkey.startswith('"') and tzkey.endswith('"'):
+                    tzkey = tzkey[1:-1]
+                if not tzkey or '"' in tzkey:
+                    raise ValueError("Invalid TZID parameter")
                 if tzids is None:
                     from . import tz
                     tzlookup = tz.gettz
@@ -1605,7 +1628,7 @@ class _rrulestr:
 
             # RFC 5445 3.8.2.4: The VALUE parameter is optional, but may be found
             # only once.
-            if parm not in {"VALUE=DATE-TIME", "VALUE=DATE"}:
+            if parm.upper() not in {"VALUE=DATE-TIME", "VALUE=DATE"}:
                 raise ValueError("unsupported parm: " + parm)
             else:
                 if value_found:
@@ -1638,11 +1661,6 @@ class _rrulestr:
             forceset = True
             unfold = True
 
-        TZID_NAMES = dict(map(
-            lambda x: (x.upper(), x),
-            re.findall('TZID=(?P<name>[^:]+):', s)
-        ))
-        s = s.upper()
         if not s.strip():
             raise ValueError("empty string")
         if unfold:
@@ -1658,10 +1676,10 @@ class _rrulestr:
                 else:
                     i += 1
         else:
-            lines = s.split()
+            lines = _split_unquoted(s)
         if (not forceset and len(lines) == 1 and (s.find(':') == -1 or
-                                                  s.startswith('RRULE:'))):
-            return self._parse_rfc_rrule(lines[0], cache=cache,
+                                                  s[:6].upper() == 'RRULE:')):
+            return self._parse_rfc_rrule(lines[0].upper(), cache=cache,
                                          dtstart=dtstart, ignoretz=ignoretz,
                                          tzinfos=tzinfos)
         else:
@@ -1672,26 +1690,25 @@ class _rrulestr:
             for line in lines:
                 if not line:
                     continue
-                if line.find(':') == -1:
+                parts = _split_unquoted(line, ':', 1)
+                if len(parts) == 1:
                     name = "RRULE"
                     value = line
                 else:
-                    name, value = line.split(':', 1)
-                parms = name.split(';')
-                if not parms:
-                    raise ValueError("empty property name")
-                name = parms[0]
-                parms = parms[1:]
+                    name, value = parts
+                name, *parms = _split_unquoted(name, ';')
+                name = name.upper()
+                value = value.upper()
                 if name == "RRULE":
                     for parm in parms:
-                        if parm.startswith("X-"):
+                        if parm.upper().startswith("X-"):
                             # Experimental random vendor features; safe to ignore
                             continue
                         raise ValueError("unsupported RRULE parm: " + parm)
                     rrulevals.append(value)
                 elif name == "RDATE":
                     for parm in parms:
-                        if parm != "VALUE=DATE-TIME":
+                        if parm.upper() != "VALUE=DATE-TIME":
                             raise ValueError("unsupported RDATE parm: "+parm)
                     rdatevals.append(value)
                 elif name == "EXRULE":
@@ -1700,13 +1717,12 @@ class _rrulestr:
                     exrulevals.append(value)
                 elif name == "EXDATE":
                     exdatevals.extend(
-                        self._parse_date_value(value, parms,
-                                               TZID_NAMES, ignoretz,
+                        self._parse_date_value(value, parms, ignoretz,
                                                tzids, tzinfos)
                     )
                 elif name == "DTSTART":
-                    dtvals = self._parse_date_value(value, parms, TZID_NAMES,
-                                                    ignoretz, tzids, tzinfos)
+                    dtvals = self._parse_date_value(value, parms, ignoretz,
+                                                    tzids, tzinfos)
                     if len(dtvals) != 1:
                         raise ValueError("Multiple DTSTART values specified:" +
                                          value)
