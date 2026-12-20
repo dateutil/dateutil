@@ -48,6 +48,12 @@ from .. import tz
 __all__ = ["parse", "parserinfo", "ParserError"]
 
 
+# CJK date-component markers (Chinese/Japanese): 年 year, 月 month, 日 day.
+# A number directly followed by one of these markers is unambiguously that
+# date component, e.g. "2007年10月10日" is 2007-10-10 (GH #1383).
+_CJK_YMD_MARKERS = {"年": "Y", "月": "M", "日": "D"}
+
+
 # TODO: pandas.core.tools.datetimes imports this explicitly.  Might be worth
 # making public and/or figuring out if there is something we can
 # take off their plate.
@@ -274,9 +280,9 @@ class parserinfo:
               ("Oct", "October"),
               ("Nov", "November"),
               ("Dec", "December")]
-    HMS = [("h", "hour", "hours"),
-           ("m", "minute", "minutes"),
-           ("s", "second", "seconds")]
+    HMS = [("h", "hour", "hours", "時"),
+           ("m", "minute", "minutes", "分"),
+           ("s", "second", "seconds", "秒")]
     AMPM = [("am", "a"),
             ("pm", "p")]
     UTCZONE = ["UTC", "GMT", "Z", "z"]
@@ -971,6 +977,17 @@ class parser:
 
                 idx += 1
             idx += 1
+
+        elif idx + 1 < len_l and tokens[idx + 1] in _CJK_YMD_MARKERS:
+            # 2007年, 10月, 10日 — the marker labels the number (GH #1383)
+            ymd.append(value_repr, _CJK_YMD_MARKERS[tokens[idx + 1]])
+            idx += 1
+
+        elif (idx + 2 < len_l and tokens[idx + 1] == ' ' and
+                tokens[idx + 2] in _CJK_YMD_MARKERS):
+            # 2007 年, 10 月, 10 日 — same, with a separating space
+            ymd.append(value_repr, _CJK_YMD_MARKERS[tokens[idx + 2]])
+            idx += 2
 
         elif idx + 1 >= len_l or info.jump(tokens[idx + 1]):
             if idx + 2 < len_l and info.ampm(tokens[idx + 2]) is not None:

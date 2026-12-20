@@ -557,6 +557,28 @@ class ParserTest(unittest.TestCase):
         with pytest.raises(ParserError):
             parse('shouldfail')
 
+    def testCJKDate(self):
+        # GH #1383 - CJK year/month/day markers (年/月/日) label the
+        # numbers that precede them.
+        self.assertEqual(parse("2007年10月10日"),
+                         datetime(2007, 10, 10))
+        self.assertEqual(parse("2007年10月10日", fuzzy=True),
+                         datetime(2007, 10, 10))
+        self.assertEqual(parse("2007年10月10日", ignoretz=True,
+                               yearfirst=True),
+                         datetime(2007, 10, 10))
+        self.assertEqual(parse("2007年10月10日 12時30分15秒"),
+                         datetime(2007, 10, 10, 12, 30, 15))
+        self.assertEqual(parse("2007 年 10 月 10 日"),
+                         datetime(2007, 10, 10))
+        self.assertEqual(parse("2007年10月", default=self.default),
+                         datetime(2007, 10, 25))
+        self.assertEqual(parse("10月10日", default=self.default),
+                         datetime(2003, 10, 10))
+        # Invalid CJK dates still raise ParserError
+        with pytest.raises(ParserError):
+            parse("2007年13月10日")
+
     def testCorrectErrorOnFuzzyWithTokens(self):
         self.assertRaisesRegex(
             ParserError,
