@@ -3,8 +3,9 @@ import itertools
 import pickle
 import threading
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import partial
+from zoneinfo import ZoneInfo
 
 import pytest
 from freezegun import freeze_time
@@ -4629,6 +4630,154 @@ def test_generated_aware_dtstart_rrulestr():
     rrule_r = rrulestr(str(rrule_without_dtstart))
 
     assert list(rrule_r) == list(rrule_without_dtstart)
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize("operation", ["between", "before", "contains"])
+def test_bounded_query_stops_when_candidates_are_excluded(
+    monkeypatch, operation
+):
+    start = datetime(2025, 1, 1)
+    upper = start + timedelta(days=2)
+    included = rrule(DAILY, count=20, dtstart=start)
+    rules = rruleset()
+    rules.rrule(included)
+    rules.exrule(rrule(DAILY, count=19, dtstart=start))
+
+    original_iter = rrule._iter
+    visited = []
+
+    def track_candidates(rule):
+        for occurrence in original_iter(rule):
+            if rule is included:
+                visited.append(occurrence)
+            yield occurrence
+
+    monkeypatch.setattr(rrule, "_iter", track_candidates)
+    if operation == "between":
+        assert rules.between(start, upper, inc=True) == []
+    elif operation == "before":
+        assert rules.before(upper, inc=True) is None
+    else:
+        assert upper not in rules
+
+    assert visited == [start + timedelta(days=i) for i in range(4)]
+    assert rules.count() == 1
+    assert rules.after(upper) == start + timedelta(days=19)
+
+
+@pytest.mark.rruleset
+@pytest.mark.parametrize("cache", [False, True])
+def test_bounded_queries_keep_inclusive_endpoints(cache):
+    start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    excluded = start + timedelta(days=1)
+    upper = start + timedelta(days=2)
+    rules = rruleset(cache=cache)
+    rules.rrule(rrule(DAILY, count=5, dtstart=start))
+    rules.rdate(upper)
+    rules.exdate(excluded)
+
+    assert rules.between(start, upper) == []
+    assert rules.between(start, upper, inc=True) == [start, upper]
+    assert rules.before(upper) == start
+    assert rules.before(upper, inc=True) == upper
+    assert upper in rules
+    assert excluded not in rules
+    assert rules.count() == 4
+
+
+@pytest.mark.rruleset
+def test_bounded_query_across_spring_forward_in_another_timezone():
+    eastern = tz.tzstr("EST5EDT,M3.2.0/2,M11.1.0/2")
+    start = datetime(2025, 3, 9, 1, 45, tzinfo=eastern)
+    upper = datetime(2025, 3, 9, 6, 15, tzinfo=timezone.utc)
+    rules = rruleset()
+    rules.rrule(rrule(MINUTELY, interval=15, count=2, dtstart=start))
+    rules.exdate(start)
+
+    # The excluded 01:45 is 06:45 UTC. The following imaginary 02:00
+    # compares as 06:00 UTC with this tzinfo.
+    assert rules.before(upper) == start + timedelta(minutes=15)
+
+
+@pytest.mark.rruleset
+def test_bounded_queries_at_max_datetime():
+    start = datetime.max.replace(microsecond=0) - timedelta(seconds=2)
+    last = datetime.max.replace(microsecond=0)
+    rules = rruleset()
+    rules.rrule(rrule(SECONDLY, dtstart=start))
+    rules.exdate(last)
+
+    assert rules.before(datetime.max) == last - timedelta(seconds=1)
+    assert rules.between(start, last, inc=True) == [
+        start,
+        start + timedelta(seconds=1),
+    ]
+    assert last not in rules
+    assert rules.count() == 2
+
+
+@pytest.mark.rruleset
+def test_bounded_queries_with_mixed_rules_and_dates():
+    start = datetime(2025, 1, 6)
+    upper = start + timedelta(days=2)
+    rules = rruleset()
+    rules.rrule(rrule(DAILY, count=6, dtstart=start))
+    rules.rrule(rrule(WEEKLY, count=3, dtstart=start, byweekday=MO))
+    rules.exrule(rrule(DAILY, interval=2, count=4, dtstart=start))
+    rules.rdate(start + timedelta(hours=12))
+    rules.rdate(upper)
+    rules.exdate(start + timedelta(days=3))
+
+    first = start + timedelta(hours=12)
+    second = start + timedelta(days=1)
+    assert rules.between(first, upper, inc=True) == [first, second]
+    assert rules.between(first, upper) == [second]
+    assert rules.before(upper, inc=True) == second
+    assert upper not in rules
+    later = start + timedelta(days=5)
+    assert rules.after(upper) == later
+    assert list(rules) == [
+        first,
+        second,
+        later,
+        start + timedelta(days=7),
+        start + timedelta(days=14),
+    ]
+    assert rules.count() == 5
+
+
+@pytest.mark.rruleset
+def test_bounded_query_with_utc_limit_during_fall_back():
+    eastern = ZoneInfo("America/New_York")
+    first = datetime(2025, 11, 2, 1, 30, tzinfo=eastern)
+    second = first.replace(fold=1)
+    upper = second.astimezone(timezone.utc)
+    rules = rruleset()
+    rules.rdate(first.astimezone(timezone.utc))
+    rules.rdate(second)
+    rules.exdate(first.astimezone(timezone.utc))
+
+    occurrences = rules.between(upper - timedelta(hours=1), upper, inc=True)
+    assert [item.astimezone(timezone.utc) for item in occurrences] == [upper]
+    assert occurrences[0].fold == 1
+    assert rules.before(upper) is None
+
+
+@pytest.mark.rruleset
+def test_bounded_query_can_resume_partially_cached_inclusion():
+    start = datetime(2025, 1, 1)
+    included = rrule(DAILY, count=30, dtstart=start, cache=True)
+    rules = rruleset()
+    rules.rrule(included)
+    rules.exrule(rrule(DAILY, count=19, dtstart=start))
+
+    assert next(iter(included)) == start
+    assert rules.before(start + timedelta(days=2)) is None
+    later = start + timedelta(days=19)
+    assert rules.after(start) == later
+    assert list(rules) == [later + timedelta(days=i) for i in range(11)]
+    assert included.count() == 30
 
 
 @pytest.mark.rruleset
