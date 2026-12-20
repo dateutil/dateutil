@@ -5134,3 +5134,54 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+@pytest.mark.parametrize("cache", [False, True])
+@pytest.mark.parametrize(
+    "dtstart, expected",
+    [
+        # The last week of a leap year and of a common year, both cross-year
+        (
+            datetime(2024, 12, 22),
+            [
+                datetime(2024, 12, 23),
+                datetime(2024, 12, 27),
+                datetime(2024, 12, 30),
+                datetime(2025, 1, 3),
+                datetime(2025, 1, 6),
+                datetime(2025, 1, 10),
+            ],
+        ),
+        (
+            datetime(2025, 12, 21),
+            [
+                datetime(2025, 12, 22),
+                datetime(2025, 12, 26),
+                datetime(2025, 12, 29),
+                datetime(2026, 1, 2),
+                datetime(2026, 1, 5),
+                datetime(2026, 1, 9),
+            ],
+        ),
+    ],
+)
+def test_weekly_bysetpos_cross_year_interleaved(dtstart, expected, cache):
+    rr = rrule(
+        WEEKLY,
+        dtstart=dtstart,
+        count=6,
+        wkst=SU,
+        byweekday=(MO, WE, FR),
+        bysetpos=(1, -1),
+        cache=cache,
+    )
+
+    slow, fast = iter(rr), iter(rr)
+    slow_results, fast_results = [], []
+    for _ in range(3):
+        slow_results.append(next(slow))
+        fast_results += [next(fast), next(fast)]
+    slow_results += slow
+
+    assert slow_results == expected
+    assert fast_results == expected
