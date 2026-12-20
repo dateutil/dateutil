@@ -5134,3 +5134,74 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+def test_cached_rruleset_changed_while_an_iterator_is_live():
+    dtstart = datetime(2024, 1, 1)
+    expected = list(rrule(DAILY, dtstart=dtstart, count=25))
+
+    rrset = rruleset(cache=True)
+    rrset.rrule(rrule(DAILY, dtstart=dtstart, count=25))
+
+    iterator = iter(rrset)
+    next(iterator)
+    rrset.exdate(expected[1])
+    # The iterator was started on the rule as it was, so it still reports the
+    # excluded date, but it must not leave the changed set looking empty.
+    assert _list_with_timeout(iterator) == expected[1:]
+
+    assert _list_with_timeout(rrset) == expected[:1] + expected[2:]
+    assert rrset.count() == 24
+
+
+def test_cached_rruleset_count_after_a_change_mid_iteration():
+    dtstart = datetime(2024, 1, 1)
+    expected = list(rrule(DAILY, dtstart=dtstart, count=25))
+
+    rrset = rruleset(cache=True)
+    rrset.rrule(rrule(DAILY, dtstart=dtstart, count=25))
+
+    iterator = iter(rrset)
+    next(iterator)
+    rrset.exdate(expected[1])
+    assert rrset.count() == 24
+
+    _list_with_timeout(iterator)
+    assert rrset.count() == 24
+
+
+def test_cached_rruleset_changed_with_a_completed_iterator_live():
+    dtstart = datetime(2024, 1, 1)
+    expected = list(rrule(DAILY, dtstart=dtstart, count=25))
+
+    rrset = rruleset(cache=True)
+    rrset.rrule(rrule(DAILY, dtstart=dtstart, count=25))
+
+    completed, live = iter(rrset), iter(rrset)
+    next(completed)
+    next(live)
+    assert _list_with_timeout(completed) == expected[1:]
+
+    rrset.exdate(expected[1])
+    assert _list_with_timeout(live) == expected[1:]
+    assert _list_with_timeout(rrset) == expected[:1] + expected[2:]
+    assert rrset.count() == 24
+
+
+def test_changing_a_cached_rruleset_does_not_release_the_cache_lock():
+    dtstart = datetime(2024, 1, 1)
+    rrset = rruleset(cache=True)
+    rrset.rrule(rrule(DAILY, dtstart=dtstart, count=25))
+
+    held = threading.Event()
+    with rrset._cache_lock:
+        changer = threading.Thread(
+            target=lambda: (rrset.exdate(dtstart), held.set()), daemon=True
+        )
+        changer.start()
+        # The lock stands in for a refill in another thread: changing the set
+        # has to wait for it rather than release it.
+        assert not held.wait(0.5)
+
+    changer.join(5)
+    assert not changer.is_alive()
