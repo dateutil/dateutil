@@ -1,0 +1,2 @@
+Reject ISO time and datetime strings that specify a time zone offset without a
+clock time. Reported and fixed by @JOEL-JOSEPH-KB (gh pr #1703).

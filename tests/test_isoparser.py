@@ -498,6 +498,8 @@ def test_isotime_midnight(isostr):
     "isostr,exception",
     [
         ("3", ValueError),  # ISO string too short
+        ("+01", ValueError),  # Offset without a time
+        ("-05:30", ValueError),  # Offset without a time
         ("14時30分15秒", ValueError),  # Not ASCII
         ("14_30_15", ValueError),  # Invalid separators
         ("1430:15", ValueError),  # Inconsistent separator use
@@ -526,3 +528,8 @@ def test_isotime_raises(isostr, exception):
     iparser = isoparser()
     with pytest.raises(exception):
         iparser.parse_isotime(isostr)
+
+
+def test_isoparse_rejects_offset_without_time():
+    with pytest.raises(ValueError):
+        isoparser().isoparse("2024-01-01T+01:00")
