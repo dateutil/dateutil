@@ -326,6 +326,12 @@ class isoparser:
         if not 0 < day < 8:     # Range is 1-7
             raise ValueError('Invalid weekday: {}'.format(day))
 
+        # Week 53 exists only in years whose last ISO week is 53. December 28th
+        # always falls in the last ISO week, so check it before doing any
+        # date arithmetic (which can overflow near date.max).
+        if week > date(year, 12, 28).isocalendar()[1]:
+            raise ValueError("Invalid week: {} for year {}".format(week, year))
+
         # Get week 1 for the specific year:
         jan_4 = date(year, 1, 4)   # Week 1 always has January 4th in it
         week_1 = jan_4 - timedelta(days=jan_4.isocalendar()[2] - 1)

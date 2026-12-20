@@ -1,0 +1,3 @@
+Fixed ``isoparse`` accepting week 53 in ISO years that have only 52 weeks and
+returning a date in the following year; it now raises ``ValueError``.
+Reported by @Ev2geny (gh issue #1236). Fixed by @bhesaniaaarish (gh pr #1702)

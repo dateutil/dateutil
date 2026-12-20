@@ -177,11 +177,17 @@ TIME_ARGS = ('time_args',
         for _t, _tz in it.product([time(0), time(9, 30), time(14, 47)],
                                   TZOFFSETS)))
 
-@pytest.mark.parametrize('isocal,dt_expected',[
-    ((2017, 10), datetime(2017, 3, 6)),
-    ((2020, 1), datetime(2019, 12, 30)),    # ISO year != Cal year
-    ((2004, 53), datetime(2004, 12, 27)),   # Only half the week is in 2014
-])
+
+@pytest.mark.parametrize(
+    "isocal,dt_expected",
+    [
+        ((2017, 10), datetime(2017, 3, 6)),
+        ((2020, 1), datetime(2019, 12, 30)),  # ISO year != Cal year
+        ((2004, 53), datetime(2004, 12, 27)),  # Only half the week is in 2004
+        ((2015, 53), datetime(2015, 12, 28)),  # 2015 is a 53-week ISO year
+        ((2014, 52), datetime(2014, 12, 22)),  # Last week of a 52-week ISO year
+    ],
+)
 def test_isoweek(isocal, dt_expected):
     # TODO: Figure out how to parametrize this on formats, too
     for fmt in ('{:04d}-W{:02d}', '{:04d}W{:02d}'):
@@ -260,6 +266,9 @@ def test_bytes(isostr, dt):
         ("20120411T033030.123456012:00", ValueError),  # No sign in time zone
         ("2012-W00", ValueError),  # Invalid ISO week
         ("2012-W55", ValueError),  # Invalid ISO week
+        ("2014-W53", ValueError),  # Week 53 in a 52-week ISO year
+        ("2014-W53-1", ValueError),  # Week 53 in a 52-week ISO year
+        ("9999-W53", ValueError),  # Week 53 in a 52-week ISO year at date.max
         ("2012-W01-0", ValueError),  # Invalid ISO week day
         ("2012-W01-8", ValueError),  # Invalid ISO week day
         ("2013-000", ValueError),  # Invalid ordinal day
