@@ -2655,6 +2655,87 @@ class RRuleTest(unittest.TestCase):
         for x in rr: pass
         self.assertEqual(datetime(1997, 9, 3, 9, 0) in rr, True)
 
+    def testCachePostQueries(self):
+        dtstart = datetime(1997, 9, 2, 9, 0)
+        rr = rrule(DAILY, count=100, cache=True, dtstart=dtstart)
+        list(rr)
+
+        target = dtstart + timedelta(days=75)
+
+        self.assertEqual(rr.before(target), target - timedelta(days=1))
+        self.assertEqual(rr.before(target, inc=True), target)
+        self.assertEqual(rr.after(target), target + timedelta(days=1))
+        self.assertEqual(rr.after(target, inc=True), target)
+        self.assertEqual(
+            list(rr.xafter(target, count=3)),
+            [
+                target + timedelta(days=1),
+                target + timedelta(days=2),
+                target + timedelta(days=3),
+            ],
+        )
+        self.assertEqual(
+            rr.between(target, target + timedelta(days=4)),
+            [
+                target + timedelta(days=1),
+                target + timedelta(days=2),
+                target + timedelta(days=3),
+            ],
+        )
+
+    def testCachePostXafterMutationWhileSuspended(self):
+        start = datetime(2026, 1, 1)
+
+        def mutate(rules, operation):
+            if operation == "rdate":
+                rules.rdate(start + timedelta(days=150))
+            elif operation == "rrule":
+                rules.rrule(
+                    rrule(DAILY, dtstart=start + timedelta(days=150), count=2)
+                )
+            elif operation == "exdate":
+                rules.exdate(start + timedelta(days=52))
+            else:
+                rules.exrule(
+                    rrule(DAILY, dtstart=start + timedelta(days=52), count=2)
+                )
+
+        for operation in ("rdate", "rrule", "exdate", "exrule"):
+            for offset in (0, 32, 50):
+                for count in (3, None, 3.0):
+                    for inc in (False, True):
+                        for rebuild in (False, True):
+                            rules = rruleset(cache=True)
+                            rules.rrule(rrule(DAILY, dtstart=start, count=100))
+                            list(rules)
+                            target = start + timedelta(days=offset)
+                            expected = list(
+                                rules.xafter(target, count=count, inc=inc)
+                            )
+                            dates = rules.xafter(target, count=count, inc=inc)
+                            self.assertEqual(next(dates), expected[0])
+                            mutate(rules, operation)
+                            if rebuild:
+                                list(rules)
+                            self.assertEqual(
+                                list(dates),
+                                expected[1:],
+                                (operation, offset, count, inc, rebuild),
+                            )
+
+    def testCachePostXafterNonIntegerCount(self):
+        dtstart = datetime(1997, 9, 2, 9, 0)
+        rr = rrule(DAILY, count=100, cache=True, dtstart=dtstart)
+        list(rr)
+        target = dtstart + timedelta(days=75)
+
+        # Keep the existing behavior for counts the old iterator accepts.
+        for count, expected_count in ((1.0, 1), (1.5, 1), (2.5, 2)):
+            expected = [
+                target + timedelta(days=i) for i in range(1, expected_count + 1)
+            ]
+            self.assertEqual(list(rr.xafter(target, count=count)), expected)
+
     def testStr(self):
         self.assertEqual(list(rrulestr(
                               "DTSTART:19970902T090000\n"
