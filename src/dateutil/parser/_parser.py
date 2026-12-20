@@ -57,7 +57,10 @@ class _timelex:
 
     def __init__(self, instream):
         if isinstance(instream, (bytes, bytearray)):
-            instream = instream.decode()
+            try:
+                instream = instream.decode()
+            except UnicodeDecodeError as e:
+                raise ParserError(str(e) + ": %s", instream) from e
 
         if isinstance(instream, str):
             instream = StringIO(instream)
