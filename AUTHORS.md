@@ -130,6 +130,7 @@ switch, and thus all their contributions are dual-licensed.
 - Yaron de Leeuw <me@jarondl.net> (gh: @jarondl)
 - Yoney <alper_yoney@hotmail.com> **D**
 - Yuan Huang <huangy22@gmail.com> (gh: @huangy22) **D**
+- Yuzu482 (gh: @Yuzu482) **D**
 - Zbigniew Jędrzejewski-Szmek <zbyszek@MASKED>
 - bachmann <bachmann.matt@MASKED>
 - bjv <brandon.vanvaerenbergh@MASKED> (@bjamesvERT)
