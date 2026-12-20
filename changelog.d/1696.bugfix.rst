@@ -1,0 +1,3 @@
+Fixed ``rrule.replace()`` dropping allowed hours, minutes or seconds when a
+new start time or interval makes them reachable. Reported and fixed by
+@AryanRG (gh pr #1696)

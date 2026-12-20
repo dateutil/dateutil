@@ -1074,22 +1074,18 @@ class rrule(rrulebase):
         results in an empty rrule.
         """
 
-        cset = set()
-
         # Support a single byxxx value.
         if isinstance(byxxx, int):
             byxxx = (byxxx, )
 
-        for num in byxxx:
-            i_gcd = math.gcd(self._interval, base)
-            # Use divmod rather than % because we need to wrap negative nums.
-            if i_gcd == 1 or divmod(num - start, i_gcd)[1] == 0:
-                cset.add(num)
-
-        if len(cset) == 0:
+        values = set(byxxx)
+        divisor = math.gcd(self._interval, base)
+        if not any((num - start) % divisor == 0 for num in values):
             raise ValueError("Invalid rrule byxxx generates an empty set.")
 
-        return cset
+        # Iteration only visits reachable values, but replace() can change
+        # the interval or start and make other values reachable.
+        return values
 
     def __mod_distance(self, value, byxxx, base):
         """
