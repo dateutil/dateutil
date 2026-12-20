@@ -243,8 +243,14 @@ class tzlocal(_tzinfo):
                 (naive_dst != self._naive_is_dst(dt - self._dst_saved)))
 
     def _naive_is_dst(self, dt):
-        timestamp = _datetime_to_timestamp(dt)
-        return time.localtime(timestamp + time.timezone).tm_isdst
+        timestamp = _datetime_to_timestamp(dt) + time.timezone
+        try:
+            return time.localtime(timestamp).tm_isdst
+        except (OSError, ValueError):
+            if timestamp < 0:
+                # Windows cannot resolve pre-epoch local times; use standard time.
+                return False
+            raise
 
     def _isdst(self, dt, fold_naive=True):
         # We can't use mktime here. It is unstable when deciding if
