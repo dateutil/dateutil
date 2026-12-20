@@ -1,0 +1,1 @@
+``tz.datetime_ambiguous`` now returns ``False`` for imaginary times in zones without an ``is_ambiguous`` method, such as ``zoneinfo.ZoneInfo``. Reported and fixed by @Arav-Bhandari (gh pr #1713)
