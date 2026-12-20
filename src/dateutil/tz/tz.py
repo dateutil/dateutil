@@ -8,6 +8,7 @@ timezone.
 """
 
 import _thread
+import calendar
 import contextlib
 import datetime
 import os
@@ -199,6 +200,26 @@ class tzlocal(_tzinfo):
         self._dst_saved = self._dst_offset - self._std_offset
         self._hasdst = bool(self._dst_saved)
         self._tznames = tuple(time.tzname)
+        self._isdst_flipped = self._hasdst and self._detect_flipped_isdst()
+
+    @staticmethod
+    def _detect_flipped_isdst():
+        # Zones with negative DST, such as Europe/Dublin in the IANA data
+        # (IST in summer is standard time, GMT in winter is "DST" with a
+        # -1 hour offset), make the C library set tm_isdst in winter.  The
+        # time module still reports the lower offset as ``time.timezone``
+        # and the higher one as ``time.altzone``, so tm_isdst means the
+        # opposite of what the offsets above assume.  Check one date on
+        # each side of the year: if the one flagged as DST is actually at
+        # the standard offset, the flag is inverted.
+        year = time.localtime().tm_year
+        for month in (1, 7):
+            lt = time.localtime(calendar.timegm((year, month, 15, 12, 0, 0)))
+            if lt.tm_isdst > 0:
+                gmtoff = getattr(lt, "tm_gmtoff", None)
+                return gmtoff is not None and gmtoff == -time.timezone
+
+        return False
 
     def utcoffset(self, dt):
         if dt is None and self._hasdst:
@@ -244,7 +265,8 @@ class tzlocal(_tzinfo):
 
     def _naive_is_dst(self, dt):
         timestamp = _datetime_to_timestamp(dt)
-        return time.localtime(timestamp + time.timezone).tm_isdst
+        isdst = time.localtime(timestamp + time.timezone).tm_isdst > 0
+        return isdst != self._isdst_flipped
 
     def _isdst(self, dt, fold_naive=True):
         # We can't use mktime here. It is unstable when deciding if
