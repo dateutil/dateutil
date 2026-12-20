@@ -2816,6 +2816,18 @@ class RRuleTest(unittest.TestCase):
                           datetime(1998, 9, 2, 9, 0),
                           datetime(1999, 9, 2, 9, 0)])
 
+    def testStrUnfoldTZIDContinuation(self):
+        rrstr = (
+            "DTSTART;TZID=America/\r\n\tNew_York:20260307T090000\r\n"
+            "RRULE:FREQ=DAILY;COUNT=3"
+        )
+        dates = list(rrulestr(rrstr, unfold=True))
+
+        self.assertEqual(
+            [date.utcoffset() for date in dates],
+            [timedelta(hours=-5), timedelta(hours=-4), timedelta(hours=-4)],
+        )
+
     def testStrSet(self):
         self.assertEqual(list(rrulestr(
                               "DTSTART:19970902T090000\n"
@@ -5134,3 +5146,29 @@ def test_cached_rrule_included_twice_in_rruleset():
     rrset.rrule(rr)
 
     assert _list_with_timeout(rrset) == expected
+
+
+@pytest.mark.rrule
+@pytest.mark.parametrize("whitespace", [" ", "\t"])
+@pytest.mark.parametrize("line_ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("compatible", [False, True])
+@pytest.mark.parametrize("include_dtstart", [False, True])
+def test_rrulestr_folded_lines(
+    whitespace, line_ending, compatible, include_dtstart
+):
+    dtstart = datetime(2026, 1, 1)
+    text = (
+        "RRULE:FREQ=DA"
+        + line_ending
+        + whitespace
+        + "ILY;"
+        + line_ending
+        + whitespace
+        + "COUNT=2"
+    )
+    if include_dtstart:
+        text = "DTSTART:20260101T000000" + line_ending + text
+
+    kwargs = {"compatible": True} if compatible else {"unfold": True}
+    result = rrulestr(text, dtstart=dtstart, **kwargs)
+    assert list(result) == [dtstart, datetime(2026, 1, 2)]
