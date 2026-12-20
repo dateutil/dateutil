@@ -2690,6 +2690,48 @@ class RRuleTest(unittest.TestCase):
                           datetime(1998, 9, 2, 9, 0, tzinfo=NYC),
                           datetime(1999, 9, 2, 9, 0, tzinfo=NYC)])
 
+    def testStrWithQuotedTZID(self):
+        rule = "DTSTART;TZID={}:20230101T090000\nRRULE:FREQ=DAILY;COUNT=2"
+        quoted = list(rrulestr(rule.format('"America/New_York"')))
+        self.assertEqual(
+            quoted, list(rrulestr(rule.format("America/New_York")))
+        )
+        self.assertEqual(quoted[0].utcoffset(), timedelta(hours=-5))
+
+    def testStrWithQuotedTZIDSeparators(self):
+        zone = tz.tzoffset("local", 7200)
+        key = "Local:Two, Parts;West"
+        rule = (
+            f'DTSTART;TZID="{key}":20270308T160000\n'
+            "RRULE:FREQ=DAILY;COUNT=3\n"
+            f'EXDATE;TZID="{key}":20270309T160000'
+        )
+        self.assertEqual(
+            list(rrulestr(rule, tzids={key: zone})),
+            [datetime(2027, 3, day, 16, tzinfo=zone) for day in (8, 10)],
+        )
+
+    def testStrWithTZIDCasePerProperty(self):
+        zones = {"East": tz.UTC, "east": tz.tzoffset("other", 3600)}
+        rule = (
+            'DTSTART;TZID="East":20270308T160000\n'
+            "RRULE:FREQ=DAILY;COUNT=2\n"
+            'EXDATE;TZID="east":20270309T170000'
+        )
+        self.assertEqual(
+            list(rrulestr(rule, tzids=zones.__getitem__)),
+            [datetime(2027, 3, 8, 16, tzinfo=tz.UTC)],
+        )
+
+    def testStrWithFoldedQuotedTZID(self):
+        rule = (
+            'DTSTART;tzid="East:\r\n'
+            ' West";VALUE=DATE-TIME:20270308T160000\r\n'
+            "RRULE:FREQ=DAILY;COUNT=1"
+        )
+        rr = rrulestr(rule, unfold=True, tzids={"East:West": tz.UTC})
+        self.assertEqual(list(rr), [datetime(2027, 3, 8, 16, tzinfo=tz.UTC)])
+
     def testStrWithTZIDMapping(self):
         rrstr = ("DTSTART;TZID=Eastern:19970902T090000\n" +
                  "RRULE:FREQ=YEARLY;COUNT=3")
