@@ -1,0 +1,2 @@
+Added an exercise on modeling a bus schedule with ``rruleset``. Reported by
+@pganssle (gh issue #667). Fixed by @GodBoii (gh pr #1724).
