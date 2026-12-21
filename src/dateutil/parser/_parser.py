@@ -16,6 +16,11 @@ If any other elements are missing, they are taken from the
 results in a day number exceeding the valid number of days per month, the
 value falls back to the end of the month.
 
+When a time is specified only to hour precision (for example ``5pm`` or
+``10h``), omitted minute, second, and microsecond values are 0. If a minute
+is omitted but a second is present (for example ``10h 30s``), the omitted
+minute is 0.
+
 Additional resources about date/time string formats can be found below:
 
 - `A summary of the international standard date and time notation
@@ -1225,6 +1230,16 @@ class parser:
 
             if cday > monthrange(cyear, cmonth)[1]:
                 repl['day'] = monthrange(cyear, cmonth)[1]
+
+        # Hour-only times such as "5pm" name a clock hour, so omitted
+        # minute/second/microsecond values are 00. Date-only strings still
+        # inherit the default time.
+        if res.hour is not None and res.minute is None:
+            repl['minute'] = 0
+            if res.second is None:
+                repl['second'] = 0
+                if res.microsecond is None:
+                    repl['microsecond'] = 0
 
         naive = default.replace(**repl)
 

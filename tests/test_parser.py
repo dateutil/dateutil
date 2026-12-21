@@ -951,6 +951,97 @@ def test_rounding_floatlike_strings(dtstr, dt):
     assert parse(dtstr, default=datetime(2003, 9, 25)) == dt
 
 
+# default= with a non-midnight time, so omitted subunits are observable.
+_DEFAULT_WITH_TIME = datetime(2025, 1, 1, 8, 15, 30, 123456)
+
+
+@pytest.mark.parametrize("timestr,expected", [
+    ("5pm", datetime(2025, 1, 1, 17, 0)),
+    ("5am", datetime(2025, 1, 1, 5, 0)),
+    ("5 pm", datetime(2025, 1, 1, 17, 0)),
+    ("5PM", datetime(2025, 1, 1, 17, 0)),
+    ("5 p.m.", datetime(2025, 1, 1, 17, 0)),
+    ("5 a.m.", datetime(2025, 1, 1, 5, 0)),
+    ("12pm", datetime(2025, 1, 1, 12, 0)),
+    ("12am", datetime(2025, 1, 1, 0, 0)),
+    ("10pm", datetime(2025, 1, 1, 22, 0)),
+    ("10h", datetime(2025, 1, 1, 10, 0)),
+    ("10 h", datetime(2025, 1, 1, 10, 0)),
+    ("10 hours", datetime(2025, 1, 1, 10, 0)),
+    ("10h am", datetime(2025, 1, 1, 10, 0)),
+    ("10h pm", datetime(2025, 1, 1, 22, 0)),
+    ("01-1 5pm", datetime(2025, 1, 1, 17, 0)),
+    ("2003-09-25T10", datetime(2003, 9, 25, 10, 0)),
+    ("20030925T10", datetime(2003, 9, 25, 10, 0)),
+    ("Sep 25 2003 5pm", datetime(2003, 9, 25, 17, 0)),
+])
+def test_hour_only_time_zeros_default_subunits(timestr, expected):
+    assert parse(timestr, default=_DEFAULT_WITH_TIME) == expected
+
+
+@pytest.mark.parametrize("timestr,expected", [
+    ("5:00pm", datetime(2025, 1, 1, 17, 0, 30, 123456)),
+    ("5:15pm", datetime(2025, 1, 1, 17, 15, 30, 123456)),
+    ("5:15", datetime(2025, 1, 1, 5, 15, 30, 123456)),
+    ("17:00", datetime(2025, 1, 1, 17, 0, 30, 123456)),
+    ("10:36", datetime(2025, 1, 1, 10, 36, 30, 123456)),
+    ("10h36m", datetime(2025, 1, 1, 10, 36, 30, 123456)),
+    ("10h36", datetime(2025, 1, 1, 10, 36, 30, 123456)),
+    ("4.2h", datetime(2025, 1, 1, 4, 12, 30, 123456)),
+    ("12:08 PM", datetime(2025, 1, 1, 12, 8, 30, 123456)),
+    ("2003-09-25T10:36", datetime(2003, 9, 25, 10, 36, 30, 123456)),
+])
+def test_hour_minute_time_keeps_default_seconds(timestr, expected):
+    assert parse(timestr, default=_DEFAULT_WITH_TIME) == expected
+
+
+@pytest.mark.parametrize("timestr,expected", [
+    ("10:36:28", datetime(2025, 1, 1, 10, 36, 28)),
+    ("5:15:00pm", datetime(2025, 1, 1, 17, 15, 0)),
+    ("10h36m28s", datetime(2025, 1, 1, 10, 36, 28)),
+])
+def test_hour_minute_second_time_replaces_default_time(timestr, expected):
+    assert parse(timestr, default=_DEFAULT_WITH_TIME) == expected
+
+
+@pytest.mark.parametrize("timestr,expected", [
+    ("10h 30s", datetime(2025, 1, 1, 10, 0, 30)),
+    ("10h30s", datetime(2025, 1, 1, 10, 0, 30)),
+    ("01h02s", datetime(2025, 1, 1, 1, 0, 2)),
+    ("5pm 30s", datetime(2025, 1, 1, 17, 0, 30)),
+])
+def test_hour_and_second_without_minute_zeros_minute(timestr, expected):
+    assert parse(timestr, default=_DEFAULT_WITH_TIME) == expected
+
+
+@pytest.mark.parametrize("timestr,expected", [
+    ("2003-09-25", datetime(2003, 9, 25, 8, 15, 30, 123456)),
+    ("Sep 25 2003", datetime(2003, 9, 25, 8, 15, 30, 123456)),
+    ("Sep 2003", datetime(2003, 9, 1, 8, 15, 30, 123456)),
+    ("36m", datetime(2025, 1, 1, 8, 36, 30, 123456)),
+    ("30s", datetime(2025, 1, 1, 8, 15, 30)),
+])
+def test_date_or_partial_time_keeps_default_time_fields(timestr, expected):
+    assert parse(timestr, default=_DEFAULT_WITH_TIME) == expected
+
+
+def test_hour_only_time_without_default_is_on_the_hour():
+    result = parse("5pm")
+    assert (result.hour, result.minute, result.second, result.microsecond) == (
+        17, 0, 0, 0)
+
+
+def test_hour_only_time_with_midnight_default_matches_no_default_clock():
+    default = datetime(2025, 1, 1)
+    assert parse("01-1 5pm", default=default) == parse("01-1 5pm").replace(
+        year=default.year)
+
+
+def test_hour_only_fuzzy_time_zeros_default_subunits():
+    assert parse("meet at 5pm please", fuzzy=True,
+                 default=_DEFAULT_WITH_TIME) == datetime(2025, 1, 1, 17, 0)
+
+
 @pytest.mark.parametrize('value', ['1: test', 'Nan'])
 def test_decimal_error(value):
     # GH 632, GH 662 - decimal.Decimal raises some non-ParserError exception
