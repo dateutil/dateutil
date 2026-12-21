@@ -12,6 +12,12 @@ Classes
    :members:
    :undoc-members:
    :inherited-members:
+
+   .. note::
+
+      ``rrule`` truncates the start time to whole seconds. Any microseconds
+      in ``dtstart`` are discarded.
+
 .. autoclass:: rruleset
    :members:
    :undoc-members:
