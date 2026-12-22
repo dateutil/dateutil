@@ -58,6 +58,7 @@ switch, and thus all their contributions are dual-licensed.
 - Holger Joukl <holger.joukl@MASKED> (gh: @hjoukl)
 - Hugo van Kemenade (gh: @hugovk) **D**
 - Igor <mrigor83@MASKED>
+- Immortal White (gh: @ImmortalWhiteIsBack) **D**
 - Ionuț Ciocîrlan <jdxlark@MASKED>
 - Jacqueline Chen <jacqueline415@outlook.com> (gh: @jachen20) **D**
 - Jairo Llopis (gh: @yajo) **D**

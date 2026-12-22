@@ -1,0 +1,2 @@
+Add opt-in validation of mixed basic and extended ISO timestamp separators.
+Reported by @skoehler (gh issue #1341). Fixed by @ImmortalWhiteIsBack (gh pr #1705).
