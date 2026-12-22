@@ -4620,7 +4620,23 @@ def test_generated_aware_dtstart():
 
 @pytest.mark.rrule
 @pytest.mark.rrulestr
-@pytest.mark.xfail(reason="rrulestr loses time zone, gh issue #637")
+def test_rrulestr_utc_round_trip():
+    text = "DTSTART:20180601T120000Z\nRRULE:FREQ=DAILY;UNTIL=20180602T000000Z"
+    rule = rrulestr(text)
+    assert str(rule) == text
+    assert list(rrulestr(str(rule))) == list(rule)
+
+
+@pytest.mark.rrule
+@pytest.mark.rrulestr
+def test_rrulestr_non_utc_start_with_utc_until():
+    start = datetime(2018, 6, 1, 12, tzinfo=tz.tzoffset(None, 3600))
+    rule = rrule(DAILY, dtstart=start, until=datetime(2018, 6, 2, tzinfo=tz.UTC))
+    assert str(rule) == "DTSTART:20180601T120000\nRRULE:FREQ=DAILY;UNTIL=20180602T000000"
+
+
+@pytest.mark.rrule
+@pytest.mark.rrulestr
 @freeze_time(datetime(2018, 3, 6, 5, 36, tzinfo=tz.UTC))
 def test_generated_aware_dtstart_rrulestr():
     rrule_without_dtstart = rrule(freq=HOURLY,
