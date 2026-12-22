@@ -719,10 +719,19 @@ class rrule(rrulebase):
         dateutil-specific extension BYEASTER.
         """
 
+        from .tz import UTC
+
+        # A lone Z would mix aware and naive bounds on reparse. Keep
+        # local wall times unchanged for zones we cannot serialize.
+        utc_zones = (UTC, datetime.timezone.utc)
+        is_utc = self._tzinfo in utc_zones and (
+            self._until is None or self._until.tzinfo in utc_zones
+        )
+        suffix = 'Z' if is_utc else ''
         output = []
         h, m, s = [None] * 3
         if self._dtstart:
-            output.append(self._dtstart.strftime('DTSTART:%Y%m%dT%H%M%S'))
+            output.append(self._dtstart.strftime('DTSTART:%Y%m%dT%H%M%S' + suffix))
             h, m, s = self._dtstart.timetuple()[3:6]
 
         parts = ['FREQ=' + FREQNAMES[self._freq]]
@@ -736,7 +745,7 @@ class rrule(rrulebase):
             parts.append('COUNT=' + str(self._count))
 
         if self._until:
-            parts.append(self._until.strftime('UNTIL=%Y%m%dT%H%M%S'))
+            parts.append(self._until.strftime('UNTIL=%Y%m%dT%H%M%S' + suffix))
 
         if self._original_rule.get('byweekday') is not None:
             # The str() method on weekday objects doesn't generate
