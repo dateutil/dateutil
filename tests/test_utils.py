@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 
 import pytest
 from freezegun import freeze_time
@@ -33,6 +33,15 @@ def test_utils_today_tz_info_different_day():
 def test_utils_default_tz_info_naive(NYC):
     dt = datetime(2014, 9, 14, 9, 30)
     assert utils.default_tzinfo(dt, NYC).tzinfo is NYC
+
+
+def test_utils_default_tz_info_no_offset():
+    class NoOffset(tzinfo):
+        def utcoffset(self, dt):
+            return None
+
+    dt = datetime(2014, 9, 14, 9, 30, tzinfo=NoOffset())
+    assert utils.default_tzinfo(dt, UTC) == dt.replace(tzinfo=UTC)
 
 
 def test_utils_default_tz_info_aware(NYC):
