@@ -841,6 +841,9 @@ class parser:
                 # Check jumps
                 elif not (info.jump(l[i]) or fuzzy):
                     raise ValueError(timestr)
+                elif not fuzzy and i > 0 and l[i] == l[i - 1] == '-':
+                    # Reject placeholder dates such as "--/--/1963"
+                    raise ValueError(timestr)
 
                 else:
                     skipped_idxs.append(i)
