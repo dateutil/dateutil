@@ -739,6 +739,12 @@ class ParserTest(unittest.TestCase):
 
 class TestOutOfBounds:
 
+    @pytest.mark.parametrize('datestr', ['--/--/1963', '--/--/63'])
+    def test_double_dash_placeholder(self, datestr):
+        # Placeholder dates should not silently use today's month/day
+        with pytest.raises(ParserError):
+            parse(datestr)
+
     def test_no_year_zero(self):
         with pytest.raises(ParserError):
             parse("0000 Jun 20")
