@@ -78,7 +78,6 @@ PARSER_TEST_CASES = [
     ("7 4 1976", datetime(1976, 7, 4), "random format"),
     ("4 jul 1976", datetime(1976, 7, 4), "random format"),
     ("4 Jul 1976", datetime(1976, 7, 4), "'%-d %b %Y' format"),
-    ("7-4-76", datetime(1976, 7, 4), "random format"),
     ("19760704", datetime(1976, 7, 4), "random format"),
     ("0:01:02 on July 4, 1976", datetime(1976, 7, 4, 0, 1, 2), "random format"),
     ("July 4, 1976 12:01:02 am", datetime(1976, 7, 4, 0, 1, 2), "random format"),
@@ -106,6 +105,14 @@ assert len(set([x[0] for x in PARSER_TEST_CASES])) == len(PARSER_TEST_CASES)
 @pytest.mark.parametrize("parsable_text,expected_datetime,assertion_message", PARSER_TEST_CASES)
 def test_parser(parsable_text, expected_datetime, assertion_message):
     assert parse(parsable_text) == expected_datetime, assertion_message
+
+
+@pytest.mark.parametrize("this_year,expected_year", [(2026, 1976), (2027, 2076)])
+def test_two_digit_year_depends_on_current_year(this_year, expected_year):
+    info = parserinfo()
+    info._year = this_year
+    info._century = this_year // 100 * 100
+    assert parse("7-4-76", parserinfo=info) == datetime(expected_year, 7, 4)
 
 
 # Parser test cases using datetime(2003, 9, 25) as a default.
