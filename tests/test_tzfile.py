@@ -12,7 +12,6 @@ import struct
 import sys
 import tempfile
 import threading
-import time as time_module
 import warnings
 from datetime import date, datetime, time, timedelta
 
@@ -21,7 +20,7 @@ import pytest
 
 from dateutil import tz
 
-from ._common import set_tzpath
+from ._common import TZEnvContext, set_tzpath
 
 IS_WIN = sys.platform.startswith("win")
 
@@ -1983,17 +1982,10 @@ def test_gettz_utc_without_time_zone_data(name):
 @pytest.mark.skipif(IS_WIN, reason="The Windows registry has these names")
 def test_gettz_local_abbreviation_without_time_zone_data():
     """Abbreviations of the local zone that aren't keys give tzlocal()."""
-    names = [
-        name
-        for name in time_module.tzname
-        if name and not any(c.isdigit() for c in name)
-    ]
-    if not names:  # pragma: nocover
-        pytest.skip("The local zone has no alphabetic abbreviations")
-
-    with set_tzpath((), block_tzdata=True):
-        for name in names:
-            assert isinstance(tz.gettz(name), tz.tzlocal)
+    with TZEnvContext("XYZ5XDT,M3.2.0,M11.1.0"):
+        with set_tzpath((), block_tzdata=True):
+            for name in ("XYZ", "XDT"):
+                assert isinstance(tz.gettz(name), tz.tzlocal)
 
 
 def test_missing_footer_newline():
