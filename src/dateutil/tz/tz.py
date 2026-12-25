@@ -764,17 +764,21 @@ class tzical:
         if not lines:
             raise ValueError("empty string")
 
-        # Unfold
-        i = 0
-        while i < len(lines):
-            line = lines[i].rstrip()
+        unfolded = []
+        parts = None
+        for raw in lines:
+            line = raw.rstrip()
             if not line:
-                del lines[i]
-            elif i > 0 and line[0] == " ":
-                lines[i-1] += line[1:]
-                del lines[i]
+                continue
+            if parts is not None and line[0] == " ":
+                parts.append(line[1:])
             else:
-                i += 1
+                if parts is not None:
+                    unfolded.append("".join(parts))
+                parts = [raw]
+        if parts is not None:
+            unfolded.append("".join(parts))
+        lines = unfolded
 
         tzid = None
         comps = []
