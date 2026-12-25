@@ -1,0 +1,3 @@
+Make the local timezone abbreviation fallback test independent of the host
+timezone configuration. Reported by @meator (gh issue #1731). Fixed by
+@Jiayze (gh pr #1732).
