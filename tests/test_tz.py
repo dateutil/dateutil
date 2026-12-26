@@ -2498,7 +2498,6 @@ class TzPickleTest(PicklableMixin, unittest.TestCase):
         tzc = tz.tzfile(BytesIO(base64.b64decode(NEW_YORK)))
         self.assertPicklable(tzc)
 
-    @unittest.skip("Known failure")
     def testPickleTzICal(self):
         tzc = tz.tzical(StringIO(TZICAL_EST5EDT)).get()
         self.assertPicklable(tzc)
