@@ -1,0 +1,2 @@
+Fixed a tzlocal test that required ``/etc/localtime``. Reported by @mtelka (gh
+issue #1260). Fixed by @voida6 (gh pr #1737).
