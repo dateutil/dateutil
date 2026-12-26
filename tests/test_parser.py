@@ -107,7 +107,9 @@ def test_parser(parsable_text, expected_datetime, assertion_message):
     assert parse(parsable_text) == expected_datetime, assertion_message
 
 
-@pytest.mark.parametrize("this_year,expected_year", [(2026, 1976), (2027, 2076)])
+@pytest.mark.parametrize(
+    "this_year,expected_year", [(2026, 1976), (2027, 2076)]
+)
 def test_two_digit_year_depends_on_current_year(this_year, expected_year):
     info = parserinfo()
     info._year = this_year
