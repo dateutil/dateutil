@@ -15,6 +15,6 @@ Wednesday. Calling ``rdate()`` then adds the replacement departure.
 
 Return to the :ref:`bus schedule exercise <bus-schedule-exercise>`.
 
-This exercise is adapted from the
-`bus schedule example in Paul Ganssle's PyGotham talk
-<https://pganssle.github.io/pygotham-2016-dateutil-talk/#/3>`_.
+This exercise is adapted from the bus schedule example in the ``rruleset``
+section of `Paul Ganssle's PyGotham slides
+<https://pganssle.github.io/pygotham-2016-dateutil-talk/>`_.
