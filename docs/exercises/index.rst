@@ -240,3 +240,33 @@ To solve this exercise, copy-paste this script into a document, change anything 
 
     </details>
 
+.. _bus-schedule-exercise:
+
+Constructing a bus schedule
+---------------------------
+
+A bus route starts service on Monday, January 5, 2026. Its timetable uses
+local times without time zone information:
+
+* On weekdays, buses leave at 07:15, 08:15 and 09:15.
+* On Saturdays and Sundays, buses leave at 09:45 and 10:45.
+* On Wednesday, January 7, the normal schedule is cancelled. A single bus
+  leaves at 08:30 instead.
+
+Write a function called ``make_bus_schedule()`` that returns an
+:class:`~dateutil.rrule.rruleset` for this timetable. Combine the recurring
+weekday and weekend services, then change the departures for the one
+exceptional date. The service has no fixed end date, so query individual
+days or use :meth:`~dateutil.rrule.rruleset.after` rather than converting the
+whole schedule to a list.
+
+**Test Script**
+
+Put the following test below your solution, import ``datetime`` and
+``timedelta`` from ``datetime``, and call ``test_bus_schedule()``.
+
+.. literalinclude:: solutions/bus_schedule_solution.py
+   :language: python3
+   :pyobject: test_bus_schedule
+
+A solution is provided :doc:`here <solutions/bus-schedule-rrule>`.
