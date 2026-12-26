@@ -1,0 +1,3 @@
+Made the local time zone fallback tests independent of the host time zone
+and Windows registry. Reported by @meator (gh issue #1731). Fixed by
+@cangercat (gh pr #1734).
