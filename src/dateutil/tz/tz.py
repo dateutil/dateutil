@@ -599,7 +599,7 @@ class _tzicalvtzcomp:
     def _rrule_key(rr):
         if rr is None:
             return None
-        if hasattr(rr, '_rrule'):
+        if hasattr(rr, "_rrule"):
             return (
                 tuple(_tzicalvtzcomp._rrule_key(r) for r in rr._rrule),
                 tuple(rr._rdate),
@@ -607,22 +607,34 @@ class _tzicalvtzcomp:
                 tuple(rr._exdate),
             )
         return (
-            rr._dtstart, rr._freq, rr._interval, rr._wkst, rr._count,
-            rr._until, rr._bymonth, rr._bymonthday, rr._byyearday,
-            rr._byeaster, rr._byweekno, rr._byweekday, rr._byhour,
-            rr._byminute, rr._bysecond, rr._bysetpos,
+            rr._dtstart,
+            rr._freq,
+            rr._interval,
+            rr._wkst,
+            rr._count,
+            rr._until,
+            rr._bymonth,
+            rr._bymonthday,
+            rr._byyearday,
+            rr._byeaster,
+            rr._byweekno,
+            rr._byweekday,
+            rr._byhour,
+            rr._byminute,
+            rr._bysecond,
+            rr._bysetpos,
         )
 
     def __eq__(self, other):
         if not isinstance(other, _tzicalvtzcomp):
             return NotImplemented
         return (
-            self.tzoffsetfrom == other.tzoffsetfrom and
-            self.tzoffsetto == other.tzoffsetto and
-            self.tzoffsetdiff == other.tzoffsetdiff and
-            self.isdst == other.isdst and
-            self.tzname == other.tzname and
-            self._rrule_key(self.rrule) == self._rrule_key(other.rrule)
+            self.tzoffsetfrom == other.tzoffsetfrom
+            and self.tzoffsetto == other.tzoffsetto
+            and self.tzoffsetdiff == other.tzoffsetdiff
+            and self.isdst == other.isdst
+            and self.tzname == other.tzname
+            and self._rrule_key(self.rrule) == self._rrule_key(other.rrule)
         )
 
 
@@ -710,10 +722,7 @@ class _tzicalvtz(_tzinfo):
     def __eq__(self, other):
         if not isinstance(other, _tzicalvtz):
             return NotImplemented
-        return (
-            self._tzid == other._tzid and
-            self._comps == other._comps
-        )
+        return self._tzid == other._tzid and self._comps == other._comps
 
     def __reduce__(self):
         return (self.__class__, (self._tzid, self._comps))
