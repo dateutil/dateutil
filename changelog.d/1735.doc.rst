@@ -1,0 +1,2 @@
+Clarified the order of the two date arguments to ``relativedelta``.
+Reported by @Mark531 (gh issue #1109). Fixed by @IrisBud (gh pr #1735).

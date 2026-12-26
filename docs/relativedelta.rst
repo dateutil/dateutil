@@ -69,6 +69,18 @@ has gone.
     >>> relativedelta(datetime(2003, 10, 24, 10, 0), TODAY)
     relativedelta(months=+1, days=+7, hours=+10)
 
+With two dates, ``relativedelta(end, start)`` measures the change from
+the second date to the first. Reversing the dates changes the direction.
+
+.. doctest:: relativedelta
+
+    >>> february = date(2014, 2, 1)
+    >>> june = date(2014, 6, 1)
+    >>> relativedelta(february, june)
+    relativedelta(months=-4)
+    >>> relativedelta(june, february)
+    relativedelta(months=+4)
+
 One month before one year.
 
 .. doctest:: relativedelta
