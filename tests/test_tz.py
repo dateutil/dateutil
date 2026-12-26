@@ -992,9 +992,12 @@ def test_tzlocal_utc_unequal(tzvar):
 
 
 @mark_tzlocal_nix
-def test_tzlocal_local_time_trim_colon():
-    with TZEnvContext(':/etc/localtime'):
-        assert tz.gettz() is not None
+def test_tzlocal_local_time_trim_colon(tmp_path):
+    localtime = tmp_path / "localtime"
+    localtime.write_bytes(base64.b64decode(TZFILE_EST5EDT))
+
+    with TZEnvContext(f":{localtime}"):
+        assert tz.gettz() == tz.tzfile(str(localtime))
 
 
 @mark_tzlocal_nix
