@@ -1972,27 +1972,21 @@ def test_gettz_invalid_file_on_tzpath_falls_back_to_tzdata(
     assert zone._filename != str(tmp_path / "America" / "New_York")
 
 
-@pytest.mark.skipif(IS_WIN, reason="The Windows registry has these names")
 @pytest.mark.parametrize("name", ["UTC", "GMT"])
-def test_gettz_utc_without_time_zone_data(name):
-    """With no time zone data at all, "UTC" and "GMT" are still UTC."""
+def test_gettz_utc_without_time_zone_data(name, monkeypatch):
+    """UTC and GMT take precedence even when they are local abbreviations."""
+    monkeypatch.setattr(tz.tz, "tzwin", None)
+    monkeypatch.setattr(time_module, "tzname", (name, name))
     with set_tzpath((), block_tzdata=True):
         assert tz.gettz(name) is tz.UTC
 
 
-@pytest.mark.skipif(IS_WIN, reason="The Windows registry has these names")
-def test_gettz_local_abbreviation_without_time_zone_data():
+def test_gettz_local_abbreviation_without_time_zone_data(monkeypatch):
     """Abbreviations of the local zone that aren't keys give tzlocal()."""
-    names = [
-        name
-        for name in time_module.tzname
-        if name and not any(c.isdigit() for c in name)
-    ]
-    if not names:  # pragma: nocover
-        pytest.skip("The local zone has no alphabetic abbreviations")
-
+    monkeypatch.setattr(tz.tz, "tzwin", None)
+    monkeypatch.setattr(time_module, "tzname", ("EST", "EDT"))
     with set_tzpath((), block_tzdata=True):
-        for name in names:
+        for name in time_module.tzname:
             assert isinstance(tz.gettz(name), tz.tzlocal)
 
 
