@@ -30,6 +30,10 @@ class relativedelta:
 
         relativedelta(datetime1, datetime2)
 
+    The first argument is the end date and the second is the starting date.
+    For example, if the end date is four months earlier than the starting
+    date, the result is a relative delta of minus four months.
+
     The second one is passing it any number of the following keyword arguments::
 
         relativedelta(arg1=x,arg2=y,arg3=z...)
