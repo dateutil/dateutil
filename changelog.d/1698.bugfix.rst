@@ -1,0 +1,1 @@
+Fixed ``parser.parse()`` discarding seconds that appear before a whole number of minutes, e.g. ``"01s02h03m"`` parsed as 02:03:00 instead of 02:03:01. Reported and fixed by @rawsun007 (gh pr #1698)

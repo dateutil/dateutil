@@ -105,6 +105,7 @@ switch, and thus all their contributions are dual-licensed.
 - Raymond Cha (gh: @weatherpattern) **D**
 - Ridhi Mahajan <ridhikmahajan@MASKED> **D**
 - Robin Henriksson Törnström <gh: @MrRawbin> **D**
+- Roshan Ramani <roshanramani.dev@gmail.com> (gh: @rawsun007) **D**
 - Rowan Walsh (gh: @rowan-walsh) **D**
 - Roy Williams <rwilliams@MASKED>
 - Rustem Saiargaliev (gh: @amureki) **D**

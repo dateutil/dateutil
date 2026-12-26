@@ -1042,7 +1042,9 @@ class parser:
                 res.minute = int(60*(value % 1))
 
         elif hms == 1:
-            (res.minute, res.second) = self._parse_min_sec(value)
+            res.minute, second = self._parse_min_sec(value)
+            if second is not None:
+                res.second = second
 
         elif hms == 2:
             (res.second, res.microsecond) = self._parsems(value_repr)
