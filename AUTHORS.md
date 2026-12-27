@@ -57,6 +57,7 @@ switch, and thus all their contributions are dual-licensed.
 - Gustavo Niemeyer <gustavo@niemeyer.net> (gh: @niemeyer)
 - Holger Joukl <holger.joukl@MASKED> (gh: @hjoukl)
 - Hugo van Kemenade (gh: @hugovk) **D**
+- Hurşit Emre Duru (gh: @hemreduru) **D**
 - Igor <mrigor83@MASKED>
 - Ionuț Ciocîrlan <jdxlark@MASKED>
 - Jacqueline Chen <jacqueline415@outlook.com> (gh: @jachen20) **D**
