@@ -966,3 +966,12 @@ def test_parsererror_repr():
     s = repr(ParserError("Problem with string: %s", "2019-01-01"))
 
     assert s == "ParserError('Problem with string: %s', '2019-01-01')"
+
+
+def test_month_day_comma_year_without_space():
+    expected = datetime(1987, 6, 15)
+    assert parse("June 15,1987") == expected
+    assert parse("Jun 15, 1987") == expected
+    assert parse("June 15,1987 12:34:56,123") == datetime(
+        1987, 6, 15, 12, 34, 56, 123000
+    )

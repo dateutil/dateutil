@@ -878,6 +878,19 @@ class parser:
 
         len_l = len(tokens)
 
+        # The lexer also treats commas as decimal separators for times.
+        # Immediately after a month name, a day and four-digit year can
+        # therefore arrive as a single token such as "15.1987".
+        if (len(ymd) == 1 and ymd.has_month and idx >= 2 and
+                tokens[idx - 1] == ' ' and info.month(tokens[idx - 2]) is not None):
+            parts = value_repr.split('.')
+            if (len(parts) == 2 and 1 <= len(parts[0]) <= 2 and
+                    len(parts[1]) == 4 and all(part.isdigit() for part in parts) and
+                    ymd.could_be_day(int(parts[0]))):
+                ymd.append(int(parts[0]))
+                ymd.append(int(parts[1]), 'Y')
+                return idx
+
         if (len(ymd) == 3 and len_li in (2, 4) and
             res.hour is None and
             (idx + 1 >= len_l or
