@@ -1,0 +1,2 @@
+Fixed parsing of month-name dates without a space after the comma, such as
+``June 15,1987``. Reported in gh issue #1321. Fixed by @Aryanxp1 (gh pr #1738).
