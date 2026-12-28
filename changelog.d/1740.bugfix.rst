@@ -1,0 +1,1 @@
+``tz.tzstr("GMT")`` and ``tz.tzstr("UTC")`` no longer raise ``TypeError`` when the string carries no offset; the offset now defaults to zero, as it already does for other abbreviations. Reported by @shukuchicoding (gh issue #1432). Fixed by @umutKaracelebi (gh pr #1740)
