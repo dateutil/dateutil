@@ -1,0 +1,3 @@
+``rrulestr`` now raises ``ValueError`` for input that contains ``DTSTART``
+without a recurrence or date entry, instead of raising ``IndexError``. Reported
+by @Driedsandwich (gh issue #1668). Fixed by @JuanWithJunJie (gh pr #1739)
