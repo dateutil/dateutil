@@ -2800,6 +2800,10 @@ class RRuleTest(unittest.TestCase):
                           datetime(1998, 9, 2, 9, 0),
                           datetime(1999, 9, 2, 9, 0)])
 
+    def testStrDTStartWithoutRule(self):
+        with self.assertRaises(ValueError):
+            rrulestr("DTSTART:20200101")
+
     def testStrValueOnly(self):
         self.assertEqual(list(rrulestr(
                               "FREQ=YEARLY;COUNT=3\n"
