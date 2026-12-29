@@ -1,0 +1,3 @@
+Fixed slow unfolding of RFC 5545 lines with many continuations in
+``tz.tzical`` and ``rrulestr(unfold=True)``. The time grew quadratically with
+the number of continuation lines. Reported and fixed by @g4lb (gh pr #1733)

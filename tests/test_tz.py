@@ -5,6 +5,7 @@ import os
 import pickle
 import sys
 import tempfile
+import time
 import unittest
 import warnings
 import weakref
@@ -13,7 +14,6 @@ from datetime import time as dt_time
 from datetime import timedelta, tzinfo
 from functools import partial
 from io import BytesIO, StringIO
-
 
 from ._common import (
     ComparesEqual,
@@ -2047,6 +2047,17 @@ class TZICalTest(unittest.TestCase, TzFoldMixin):
     def testEmptyString(self):
         with self.assertRaises(ValueError):
             tz.tzical(StringIO(""))
+
+    def testUnfoldManyContinuations(self):
+        value = "BEGIN:VCALENDAR" + "\n X" * 160000
+        started = time.perf_counter()
+        tz.tzical(StringIO(value))
+        self.assertLess(time.perf_counter() - started, 1.0)
+
+    def testUnfoldPreservesTrailingWhitespace(self):
+        tz_str = TZICAL_EST5EDT.replace("TZNAME:EST", "TZNAME:EST  ")
+        tzc = tz.tzical(StringIO(tz_str)).get()
+        self.assertEqual(datetime(2003, 1, 1, tzinfo=tzc).tzname(), "EST  ")
 
     def testMultiZoneGet(self):
         tzic = tz.tzical(StringIO(TZICAL_EST5EDT + TZICAL_PST8PDT))

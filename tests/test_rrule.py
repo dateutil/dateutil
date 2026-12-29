@@ -2,6 +2,7 @@ import copy
 import itertools
 import pickle
 import threading
+import time
 import unittest
 from datetime import date, datetime, timedelta
 from functools import partial
@@ -2815,6 +2816,13 @@ class RRuleTest(unittest.TestCase):
                          [datetime(1997, 9, 2, 9, 0),
                           datetime(1998, 9, 2, 9, 0),
                           datetime(1999, 9, 2, 9, 0)])
+
+    def testStrUnfoldManyContinuations(self):
+        value = "BEGIN:VCALENDAR" + "\n X" * 160000
+        started = time.perf_counter()
+        with self.assertRaises(ValueError):
+            rrulestr(value, unfold=True)
+        self.assertLess(time.perf_counter() - started, 1.0)
 
     def testStrSet(self):
         self.assertEqual(list(rrulestr(
