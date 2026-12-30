@@ -1,0 +1,1 @@
+Fixed ``tz.tzoffset`` accepting offsets of a day or more; it now raises ``ValueError`` unless the offset is strictly between -24 and 24 hours. Reported by @josjevv (gh issue #188). Fixed by @CalisServices (gh pr #1742)
