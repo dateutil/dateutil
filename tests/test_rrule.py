@@ -3018,8 +3018,10 @@ class RRuleTest(unittest.TestCase):
 
     def testStrUntilOutOfRange(self):
         with self.assertRaisesRegex(ValueError, "invalid 'UNTIL'"):
-            rrulestr("DTSTART:20301230T030123\n"
-                     "RRULE:FREQ=DAILY;UNTIL=2030123203012311")
+            rrulestr(
+                "DTSTART:20301230T030123\n"
+                "RRULE:FREQ=DAILY;UNTIL=2030123203012311"
+            )
 
     def testStrUntilMustBeUTC(self):
         with self.assertRaises(ValueError):
