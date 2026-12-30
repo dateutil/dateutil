@@ -1512,7 +1512,7 @@ class _rrulestr:
             rrkwargs["until"] = parser.parse(value,
                                              ignoretz=kwargs.get("ignoretz"),
                                              tzinfos=kwargs.get("tzinfos"))
-        except ValueError:
+        except (ValueError, OverflowError):
             raise ValueError("invalid until date")
 
     def _handle_WKST(self, rrkwargs, name, value, **kwargs):
