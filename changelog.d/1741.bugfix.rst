@@ -1,0 +1,3 @@
+Fixed an issue where an out-of-range RRULE ``UNTIL`` value could raise
+``OverflowError`` instead of ``ValueError``. Reported by @mfuadkzl-stack
+(gh issue #1683). Fixed by @thegreatkashif (gh pr #1741).
