@@ -3016,6 +3016,13 @@ class RRuleTest(unittest.TestCase):
                           "RRULE:FREQ=YEARLY;"
                           "UNTIL=TheCowsComeHome;BYDAY=1TU,-1TH\n"))
 
+    def testStrUntilOutOfRange(self):
+        with self.assertRaisesRegex(ValueError, "invalid 'UNTIL'"):
+            rrulestr(
+                "DTSTART:20301230T030123\n"
+                "RRULE:FREQ=DAILY;UNTIL=2030123203012311"
+            )
+
     def testStrUntilMustBeUTC(self):
         with self.assertRaises(ValueError):
             list(rrulestr("DTSTART;TZID=America/New_York:19970902T090000\n"
