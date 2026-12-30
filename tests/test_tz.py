@@ -694,6 +694,16 @@ class TzOffsetTest(unittest.TestCase):
 
         self.assertEqual(est, est_s)
 
+    def testRejectsOffsetOfOneDayOrMore(self):
+        for offset in (86400, -86400, 32 * 3600, -64 * 3600,
+                       timedelta(hours=24), timedelta(hours=-24)):
+            with self.assertRaises(ValueError):
+                tz.tzoffset(None, offset)
+
+    def testAcceptsOffsetJustUnderOneDay(self):
+        tzo = tz.tzoffset(None, 23 * 3600 + 59 * 60)
+        self.assertEqual(tzo.utcoffset(None), timedelta(hours=23, minutes=59))
+
     def testTzNameNone(self):
         gmt5 = tz.tzoffset(None, -18000)       # -5:00
         self.assertIs(datetime(2003, 10, 26, 0, 0, tzinfo=gmt5).tzname(),

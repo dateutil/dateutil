@@ -138,6 +138,10 @@ class tzoffset(datetime.tzinfo, metaclass=_TzOffsetFactory):
             pass
 
         self._offset = datetime.timedelta(seconds=offset)
+        # datetime rejects offsets whose magnitude is a day or more.
+        if not (-datetime.timedelta(days=1) < self._offset < datetime.timedelta(days=1)):
+            raise ValueError("offset must be a timedelta strictly between "
+                             "-timedelta(hours=24) and timedelta(hours=24).")
 
     def utcoffset(self, dt):
         return self._offset

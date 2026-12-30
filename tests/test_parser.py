@@ -221,6 +221,16 @@ def test_parse_with_tzoffset(dstr, expected):
     assert result == expected
 
 
+@pytest.mark.parametrize("dstr", [
+    "2016-02-22T05:16:45-64:00",
+    "1969-12-31T00:00:00+32:00",
+    "2016-02-22T05:16:45+24:00",
+])
+def test_parse_rejects_offset_of_a_day_or_more(dstr):
+    with pytest.raises(ValueError):
+        parse(dstr)
+
+
 class TestFormat:
 
     def test_ybd(self):
