@@ -200,7 +200,44 @@ class tzlocal(_tzinfo):
         self._hasdst = bool(self._dst_saved)
         self._tznames = tuple(time.tzname)
 
+    def _is_current(self):
+        return (
+            self._tznames == time.tzname
+            and self._std_offset.total_seconds() == -time.timezone
+        )
+
+    def _local_time(self, dt):
+        # The current standard and daylight offsets need not apply to dt.
+        if dt is None or not self._is_current():
+            return None
+        try:
+            wall = datetime.datetime.combine(dt, dt.time())
+            local = wall.astimezone()
+        except (OSError, OverflowError, ValueError):
+            # The platform's local time conversion can have a narrower range.
+            return None
+        # A wall time in a gap is normalized to a different local time.
+        if local.replace(tzinfo=None) == wall:
+            return local
+        return None
+
+    @_validate_fromutc_inputs
+    def fromutc(self, dt):
+        if self._is_current():
+            try:
+                timestamp = _datetime_to_timestamp(dt.replace(microsecond=0))
+                local = type(dt).fromtimestamp(timestamp)
+            except (OSError, OverflowError, ValueError):
+                pass
+            else:
+                return local.replace(tzinfo=self, microsecond=dt.microsecond)
+        return super().fromutc(dt)
+
     def utcoffset(self, dt):
+        local = self._local_time(dt)
+        if local is not None:
+            return local.utcoffset()
+
         if dt is None and self._hasdst:
             return None
 
@@ -219,6 +256,10 @@ class tzlocal(_tzinfo):
             return ZERO
 
     def tzname(self, dt):
+        local = self._local_time(dt)
+        if local is not None:
+            return local.tzname()
+
         if dt is None and self._hasdst:
             return None
 
@@ -238,6 +279,11 @@ class tzlocal(_tzinfo):
 
         .. versionadded:: 2.6.0
         """
+        first = self._local_time(dt.replace(fold=0))
+        second = self._local_time(dt.replace(fold=1))
+        if first is not None and second is not None:
+            return first < second
+
         naive_dst = self._naive_is_dst(dt)
         return (not naive_dst and
                 (naive_dst != self._naive_is_dst(dt - self._dst_saved)))
@@ -273,6 +319,10 @@ class tzlocal(_tzinfo):
         #
         if not self._hasdst:
             return False
+
+        local = self._local_time(dt)
+        if local is not None:
+            return time.localtime(local.timestamp()).tm_isdst > 0
 
         # Check for ambiguous times:
         dstval = self._naive_is_dst(dt)

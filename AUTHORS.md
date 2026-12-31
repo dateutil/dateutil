@@ -128,6 +128,7 @@ switch, and thus all their contributions are dual-licensed.
 - Xavier Lapointe <lapointe.xavier@MASKED> (gh: @lapointexavier) **D**
 - X O <xo@MASKED>
 - Yaron de Leeuw <me@jarondl.net> (gh: @jarondl)
+- Yash03x (gh: @Yash03x) **D**
 - Yoney <alper_yoney@hotmail.com> **D**
 - Yuan Huang <huangy22@gmail.com> (gh: @huangy22) **D**
 - Zbigniew Jędrzejewski-Szmek <zbyszek@MASKED>

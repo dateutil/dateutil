@@ -1,0 +1,2 @@
+Fixed ``tzlocal()`` conversions across changes to the standard UTC offset.
+Reported by @eblume (gh issue #1098). Fixed by @Yash03x (gh pr #1744)
