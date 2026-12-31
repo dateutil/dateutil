@@ -992,6 +992,46 @@ def test_tzlocal_utc_unequal(tzvar):
 
 
 @mark_tzlocal_nix
+@pytest.mark.parametrize(
+    "zone, utc, hours, fold, ambiguous",
+    [
+        ("Europe/Moscow", datetime(2014, 5, 31, 20), 4, 0, False),
+        ("Europe/Moscow", datetime(2014, 10, 25, 21, 30), 4, 0, True),
+        ("Europe/Moscow", datetime(2014, 10, 25, 22, 30), 3, 1, True),
+        ("Europe/Moscow", datetime(2014, 10, 25, 23, 30), 3, 0, False),
+        ("America/Vancouver", datetime(2026, 11, 4, 18), -7, 0, False),
+    ],
+)
+def test_tzlocal_standard_offset_change(zone, utc, hours, fold, ambiguous):
+    with TZEnvContext(zone):
+        timestamp = utc.replace(tzinfo=tz.UTC).timestamp()
+        offset = timedelta(hours=hours)
+        expected = datetime.fromtimestamp(timestamp)
+        if expected != utc + offset:
+            pytest.skip(f"System time zone data lacks the transition in {zone}")
+
+        local = datetime.fromtimestamp(timestamp, tz.tzlocal())
+        assert local.replace(tzinfo=None) == expected
+        assert local.utcoffset() == offset
+        assert local.tzname() == expected.astimezone().tzname()
+        assert local.dst() == timedelta(0)
+        assert local.fold == fold
+        assert tz.datetime_ambiguous(local) == ambiguous
+        assert local.timestamp() == timestamp
+
+
+@mark_tzlocal_nix
+def test_tzlocal_fixed_offset_after_tz_change():
+    with TZEnvContext("TST-1"):
+        local = tz.tzlocal()
+    with TZEnvContext("TST-4"):
+        utc = datetime(2014, 6, 1, tzinfo=tz.UTC)
+        result = utc.astimezone(local)
+        assert result.utcoffset() == timedelta(hours=1)
+        assert result.hour == 1
+
+
+@mark_tzlocal_nix
 def test_tzlocal_local_time_trim_colon():
     with TZEnvContext(':/etc/localtime'):
         assert tz.gettz() is not None
