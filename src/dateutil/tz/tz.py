@@ -320,6 +320,10 @@ class tzlocal(_tzinfo):
         if not self._hasdst:
             return False
 
+        local = self._local_time(dt)
+        if local is not None:
+            return time.localtime(local.timestamp()).tm_isdst > 0
+
         # Check for ambiguous times:
         dstval = self._naive_is_dst(dt)
 

@@ -5,6 +5,7 @@ import os
 import pickle
 import sys
 import tempfile
+import time
 import unittest
 import warnings
 import weakref
@@ -13,7 +14,6 @@ from datetime import time as dt_time
 from datetime import timedelta, tzinfo
 from functools import partial
 from io import BytesIO, StringIO
-
 
 from ._common import (
     ComparesEqual,
@@ -1018,6 +1018,29 @@ def test_tzlocal_standard_offset_change(zone, utc, hours, fold, ambiguous):
         assert local.fold == fold
         assert tz.datetime_ambiguous(local) == ambiguous
         assert local.timestamp() == timestamp
+
+
+@mark_tzlocal_nix
+def test_tzlocal_dst_before_standard_offset_change(monkeypatch):
+    # Vancouver ended daylight saving time without turning the clocks back.
+    with TZEnvContext("America/Vancouver"), monkeypatch.context() as patch:
+        timestamp = datetime(2026, 11, 1, 8, 30, tzinfo=tz.UTC).timestamp()
+        before = time.localtime(timestamp)
+        after = time.localtime(timestamp + 3600)
+        if (
+            not before.tm_isdst
+            or after.tm_isdst
+            or before.tm_gmtoff != after.tm_gmtoff
+        ):
+            pytest.skip("System time zone data lacks Vancouver's 2026 change")
+
+        # These module constants describe the current year. Pin them to 2026.
+        patch.setattr(time, "daylight", 1)
+        patch.setattr(time, "timezone", 8 * 3600)
+        patch.setattr(time, "altzone", 7 * 3600)
+        local = datetime.fromtimestamp(timestamp, tz.tzlocal())
+        assert local.dst() == timedelta(hours=1)
+        assert not tz.datetime_ambiguous(local)
 
 
 @mark_tzlocal_nix
