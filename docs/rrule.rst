@@ -616,6 +616,29 @@ Weekly, for 4 weeks, plus one time on day 7, and not on day 16.
 rrulestr() examples
 -------------------
 
+Pass a single rule as a value (``FREQ=DAILY;COUNT=5``) or as a property
+(``RRULE:FREQ=DAILY;COUNT=5``). For a recurrence set, put each property
+on a separate line. Use ``unfold=True`` for lines folded with a leading
+space. If you have a calendar, extract the recurrence properties
+before calling :func:`rrulestr`.
+
+* ``DTSTART`` sets the start date (:rfc:`5545#section-3.8.2.4`).
+  ``RRULE`` generates occurrences, ``RDATE`` adds individual dates and
+  ``EXDATE`` excludes them (:rfc:`5545#section-3.8.5`). The parser also
+  accepts the deprecated ``EXRULE`` property (:rfc:`2445#section-4.8.5.2`).
+* ``DTSTART`` and ``EXDATE`` accept ``TZID``, ``VALUE=DATE`` and
+  ``VALUE=DATE-TIME``. On ``RDATE``, the only supported parameter is
+  ``VALUE=DATE-TIME``, which is optional. ``EXRULE`` takes no parameters.
+* For the rule parts, see :rfc:`5545#section-3.3.10`. The parser also
+  accepts ``BYWEEKDAY`` as an alias for ``BYDAY`` and supports the
+  ``BYEASTER`` extension described under :class:`rrule`.
+
+``RRULE`` ignores parameters beginning with ``X-`` and rejects all other
+parameters. An ``X-`` parameter on ``DTSTART``, ``RDATE``, ``EXDATE`` or
+``EXRULE`` raises :exc:`ValueError`. So do unknown rule parts, other
+properties such as ``SUMMARY`` or ``X-TEAM``, and component markers such
+as ``BEGIN:VEVENT``.
+
 Every 10 days, 5 occurrences.
 
 .. testsetup:: rrulestr
@@ -685,3 +708,17 @@ But when an `rruleset` is needed, it is automatically used.
     ... RRULE:FREQ=DAILY;INTERVAL=5;COUNT=3
     ... """)
     <dateutil.rrule.rruleset object at 0x...>
+
+
+A parameter goes before the colon. A rule part goes after it.
+
+.. doctest:: rrulestr
+
+    >>> rule = rrulestr("RRULE;X-TEAM=A:FREQ=DAILY;COUNT=1",
+    ...                 dtstart=parse("19970902T090000"))
+    >>> list(rule)
+    [datetime.datetime(1997, 9, 2, 9, 0)]
+    >>> rrulestr("RRULE:FREQ=DAILY;COUNT=1;X-TEAM=A")
+    Traceback (most recent call last):
+        ...
+    ValueError: unknown parameter 'X-TEAM'
