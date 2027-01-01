@@ -93,6 +93,7 @@ switch, and thus all their contributions are dual-licensed.
 - Nicolas Évrard (gh: @nicoe) **D**
 - Nick Smith <nick.smith@MASKED>
 - Nor.na (gh: @Master-Norna) **D**
+- Om Singh <omsgh9450@gmail.com> (gh: @omsingh02) **D**
 - Orson Adams <orson.network@MASKED> (gh: @parsethis) **D**
 - Paul Brown (gh: @pawl) **D**
 - Paul Dickson (gh @prdickson) **D**
