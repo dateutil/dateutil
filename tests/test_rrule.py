@@ -4843,6 +4843,105 @@ class RRuleSetTest(unittest.TestCase):
             self.assertEqual(rrset.count(), 5)
             self.assertEqual(rrset.count(), 5)
 
+    def testSetExDateDateObject(self):
+        # An exdate passed as a ``date`` excludes every datetime on that
+        # date, even though the rrule yields datetimes (GH #275)
+        for cache in (True, False):
+            rrset = rruleset(cache=cache)
+            rrset.rrule(
+                rrule(
+                    DAILY,
+                    count=4,
+                    dtstart=datetime(2016, 4, 11, 17, 50),
+                    interval=2,
+                )
+            )
+            rrset.exdate(date(2016, 4, 15))
+            self.assertEqual(
+                list(rrset),
+                [
+                    datetime(2016, 4, 11, 17, 50),
+                    datetime(2016, 4, 13, 17, 50),
+                    datetime(2016, 4, 17, 17, 50),
+                ],
+            )
+            self.assertEqual(
+                rrset.between(datetime(2016, 4, 12), datetime(2016, 4, 18)),
+                [
+                    datetime(2016, 4, 13, 17, 50),
+                    datetime(2016, 4, 17, 17, 50),
+                ],
+            )
+
+    def testSetDateDateObject(self):
+        # An rdate passed as a ``date`` is a datetime at midnight on that
+        # date, matching what rrules with a ``date`` dtstart yield (GH #275)
+        rrset = rruleset()
+        rrset.rrule(rrule(DAILY, dtstart=date(2016, 4, 11), count=6))
+        rrset.rdate(date(2016, 4, 20))
+        rrset.exdate(date(2016, 4, 13))
+        self.assertEqual(
+            list(rrset),
+            [
+                datetime(2016, 4, 11, 0, 0),
+                datetime(2016, 4, 12, 0, 0),
+                datetime(2016, 4, 14, 0, 0),
+                datetime(2016, 4, 15, 0, 0),
+                datetime(2016, 4, 16, 0, 0),
+                datetime(2016, 4, 20, 0, 0),
+            ],
+        )
+
+    def testSetDateDateObjectTzAware(self):
+        tzinfo = tz.gettz("America/New_York")
+        # rdate(date) picks up the time zone of the rule set
+        rrset = rruleset()
+        rrset.rrule(
+            rrule(
+                DAILY,
+                dtstart=datetime(2016, 4, 11, 17, 50, tzinfo=tzinfo),
+                count=3,
+            )
+        )
+        rrset.rdate(date(2016, 4, 20))
+        self.assertEqual(
+            list(rrset),
+            [
+                datetime(2016, 4, 11, 17, 50, tzinfo=tzinfo),
+                datetime(2016, 4, 12, 17, 50, tzinfo=tzinfo),
+                datetime(2016, 4, 13, 17, 50, tzinfo=tzinfo),
+                datetime(2016, 4, 20, 0, 0, tzinfo=tzinfo),
+            ],
+        )
+
+        # exdate(date) excludes the whole day, tz-aware or not
+        rrset = rruleset()
+        rrset.rrule(
+            rrule(
+                DAILY,
+                dtstart=datetime(2016, 4, 11, 17, 50, tzinfo=tzinfo),
+                count=4,
+            )
+        )
+        rrset.exdate(date(2016, 4, 12))
+        self.assertEqual(
+            list(rrset),
+            [
+                datetime(2016, 4, 11, 17, 50, tzinfo=tzinfo),
+                datetime(2016, 4, 13, 17, 50, tzinfo=tzinfo),
+                datetime(2016, 4, 14, 17, 50, tzinfo=tzinfo),
+            ],
+        )
+
+    def testSetInvalidDateType(self):
+        # Invalid types are rejected when rdate/exdate are called, not at
+        # iteration time (GH #275)
+        rrset = rruleset()
+        with pytest.raises(TypeError):
+            rrset.rdate("1997-09-04")
+        with pytest.raises(TypeError):
+            rrset.exdate(12345)
+        self.assertEqual(list(rrset), [])
 
 class WeekdayTest(unittest.TestCase):
     def testInvalidNthWeekday(self):
