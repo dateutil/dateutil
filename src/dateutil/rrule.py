@@ -1375,8 +1375,17 @@ class rruleset(rrulebase):
 
     @_invalidates_cache
     def rdate(self, rdate):
-        """ Include the given :py:class:`datetime` instance in the recurrence
-            set generation. """
+        """Include the given :py:class:`datetime` instance in the recurrence
+        set generation.
+
+        A :py:class:`datetime.date` may also be passed, in which case it is
+        interpreted as a datetime at midnight (00:00:00) on that date, using
+        the time zone of the rule set when one can be determined."""
+        if not isinstance(rdate, datetime.date):
+            raise TypeError(
+                "rdate() argument must be a datetime.datetime or "
+                "datetime.date instance, not %s" % type(rdate).__name__
+            )
         self._rdate.append(rdate)
 
     @_invalidates_cache
@@ -1389,20 +1398,62 @@ class rruleset(rrulebase):
 
     @_invalidates_cache
     def exdate(self, exdate):
-        """ Include the given datetime instance in the recurrence set
-            exclusion list. Dates included that way will not be generated,
-            even if some inclusive rrule or rdate matches them. """
+        """Include the given datetime instance in the recurrence set
+        exclusion list. Dates included that way will not be generated,
+        even if some inclusive rrule or rdate matches them.
+
+        A :py:class:`datetime.date` (without a time) may also be passed, in
+        which case *every* datetime falling on that date is excluded,
+        regardless of its time of day."""
+        if not isinstance(exdate, datetime.date):
+            raise TypeError(
+                "exdate() argument must be a datetime.datetime or "
+                "datetime.date instance, not %s" % type(exdate).__name__
+            )
         self._exdate.append(exdate)
+
+    def _rruleset_tzinfo(self):
+        """Return the time zone shared by the members of this rule set, or
+        ``None`` if it is naive or mixed. Used to give a time zone to
+        midnights generated from :py:class:`datetime.date` arguments."""
+        for rule in itertools.chain(self._rrule, self._exrule):
+            tzinfo = getattr(rule, "_dtstart", None)
+            if tzinfo is not None:
+                tzinfo = tzinfo.tzinfo
+                if tzinfo is not None:
+                    return tzinfo
+        for dt in itertools.chain(self._rdate, self._exdate):
+            if isinstance(dt, datetime.datetime) and dt.tzinfo is not None:
+                return dt.tzinfo
+        return None
 
     def _iter(self):
         rlist = []
-        self._rdate.sort()
-        self._genitem(rlist, iter(self._rdate))
+        rdates = [
+            (
+                dt
+                if isinstance(dt, datetime.datetime)
+                else datetime.datetime(
+                    dt.year, dt.month, dt.day, tzinfo=self._rruleset_tzinfo()
+                )
+            )
+            for dt in self._rdate
+        ]
+        rdates.sort()
+        self._genitem(rlist, iter(rdates))
         for gen in [iter(x) for x in self._rrule]:
             self._genitem(rlist, gen)
         exlist = []
-        self._exdate.sort()
-        self._genitem(exlist, iter(self._exdate))
+        exdates = [
+            dt for dt in self._exdate if isinstance(dt, datetime.datetime)
+        ]
+        exdates.sort()
+        # An exclusion date passed as a ``date`` (without a time) excludes
+        # every datetime on that day, see the ``exdate`` docstring.
+        exdate_days = {
+            dt for dt in self._exdate if not isinstance(dt, datetime.datetime)
+        }
+        self._genitem(exlist, iter(exdates))
         for gen in [iter(x) for x in self._exrule]:
             self._genitem(exlist, gen)
         lastdt = None
@@ -1412,14 +1463,15 @@ class rruleset(rrulebase):
         while rlist:
             ritem = rlist[0]
             if not lastdt or lastdt != ritem.dt:
-                while exlist and exlist[0] < ritem:
-                    exitem = exlist[0]
-                    next(exitem)
-                    if exlist and exlist[0] is exitem:
-                        heapq.heapreplace(exlist, exitem)
-                if not exlist or ritem != exlist[0]:
-                    total += 1
-                    yield ritem.dt
+                if ritem.dt.date() not in exdate_days:
+                    while exlist and exlist[0] < ritem:
+                        exitem = exlist[0]
+                        next(exitem)
+                        if exlist and exlist[0] is exitem:
+                            heapq.heapreplace(exlist, exitem)
+                    if not exlist or ritem != exlist[0]:
+                        total += 1
+                        yield ritem.dt
                 lastdt = ritem.dt
             next(ritem)
             if rlist and rlist[0] is ritem:
