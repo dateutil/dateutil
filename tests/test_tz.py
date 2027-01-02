@@ -1514,6 +1514,10 @@ class TZStrTest(unittest.TestCase, TzFoldMixin):
 
         return tz.tzstr(tzname_map[tzname])
 
+    def testStrUTCWithoutOffset(self):
+        self.assertEqual(tz.tzstr("UTC").utcoffset(None), timedelta(0))
+        self.assertEqual(tz.tzstr("GMT").utcoffset(None), timedelta(0))
+
     def testStrTransition(self):
         # Check the abbreviation on either side of the DST transition.
         self.assertEqual(
