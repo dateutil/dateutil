@@ -1,0 +1,3 @@
+Updated ``AGENTS.md`` to discourage speculative issues and pull requests and to
+ask issue reporters to explain how the issue was discovered and what real
+systems are affected. Fixed by @pganssle (gh pr #1721).
