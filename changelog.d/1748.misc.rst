@@ -1,0 +1,2 @@
+Made the two-digit year parser test independent of the current year.
+Reported by @bkaznowski (gh issue #1729). Fixed by @casualperson-1 (gh pr #1748)
