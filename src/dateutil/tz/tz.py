@@ -665,6 +665,9 @@ class _tzicalvtz(_tzinfo):
         return self._find_comp(dt).tzoffsetto
 
     def dst(self, dt):
+        if dt is None:
+            return None
+
         comp = self._find_comp(dt)
         if comp.isdst:
             return comp.tzoffsetdiff
@@ -672,6 +675,9 @@ class _tzicalvtz(_tzinfo):
             return ZERO
 
     def tzname(self, dt):
+        if dt is None:
+            return None
+
         return self._find_comp(dt).tzname
 
     def __repr__(self):
